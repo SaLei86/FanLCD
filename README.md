@@ -5,7 +5,8 @@
 <h1 align="center">FanLCD</h1>
 
 <p align="center">
-  <b>Live hardware gauges on the round screens of Lian Li TL / SL Wireless LCD fans, without L-Connect.</b><br>
+  <b>A lightweight companion app for FanControl and HWiNFO: live hardware gauges on the round screens of
+  Lian Li TL / SL Wireless LCD fans, without L-Connect.</b><br>
   CPU and GPU temperatures, loads, power, PSU readings from HWiNFO, clocks, pictures and GIFs. Download, set up once, forget it.
 </p>
 
@@ -31,12 +32,19 @@
 >
 > You use FanLCD **at your own risk**. The software is provided "as is", without warranty (see [LICENSE](LICENSE)).
 
+> [!CAUTION]
+> **L-Connect and all Lian Li services must be closed.** L-Connect 3 and its background service(s) hold the fan screens,
+> and FanLCD can't use them while those run. Quit L-Connect and stop/disable the Lian Li services before using FanLCD.
+> FanLCD checks this at every start and offers to close them for you
+> ([details](#running-next-to-fancontrol-and-l-connect)).
+
 ---
 
 ## FanLCD works together with FanControl and HWiNFO
 
-FanLCD is a **companion app**: it only draws on the fan screens. It does **not** control fan speeds or lighting.
-For a complete setup without L-Connect, use it together with:
+FanLCD is a **lightweight companion app**: it only draws on the fan screens. It does **not** control fan speeds or lighting.
+The idea is to replace L-Connect with better tools: **FanControl** for much more flexible fan control (curves from any
+sensor, mixing, hysteresis), **HWiNFO** for sensors, and FanLCD for the screens. Use it together with:
 
 | Job | Program | Notes |
 | --- | --- | --- |
@@ -54,9 +62,22 @@ FanLCD, FanControl with a Lian Li plugin, and L-Connect all talk to Lian Li hard
 the screens' own USB connection, so it runs fine next to FanControl. L-Connect should be closed while either of them runs
 (see [below](#running-next-to-fancontrol-and-l-connect)). FanLCD's **System check** shows whether FanControl and HWiNFO are running.
 
+## A real setup
+
+<p align="center"><img src="docs/images/real-setup.jpg" width="300" alt="Three Lian Li TL Wireless LCD fans showing CPU, GPU and PSU power gauges"></p>
+
+Three TL Wireless LCD fans on the tested PC, running FanLCD with FanControl (Lian Li plugin) and HWiNFO, L-Connect closed:
+
+| Screen | Shows |
+| --- | --- |
+| Top | CPU temperature (`cpu.temp`) with CPU load as an extra line, *Arctic Dial*-style blocks with scale marks |
+| Middle | GPU temperature (`gpu.temp`) with GPU load |
+| Bottom | Total PSU output power from the Corsair AX1200i (`psu.power`, via HWiNFO), title hidden, with three extra lines: CPU power, GPU power and PSU efficiency (`hwinfo:Corsair AX1200i\|PSU Efficiency`) |
+
 ## Contents
 
 * [FanLCD works together with FanControl and HWiNFO](#fanlcd-works-together-with-fancontrol-and-hwinfo)
+* [A real setup](#a-real-setup)
 * [Features](#features)
 * [Download and install](#download-and-install)
 * [First setup](#first-setup)
