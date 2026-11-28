@@ -77,7 +77,7 @@ Three TL Wireless LCD fans on the tested PC, running FanLCD with FanControl (Lia
 | --- | --- |
 | Top | CPU temperature (`cpu.temp`) with CPU load as an extra line, *Arctic Dial*-style blocks with scale marks |
 | Middle | GPU temperature (`gpu.temp`) with GPU load |
-| Bottom | Total PSU output power from the Corsair AX1200i (`psu.power`, via HWiNFO), title hidden, with three extra lines: CPU power, GPU power and PSU efficiency (`hwinfo:Corsair AX1200i\|PSU Efficiency`) |
+| Bottom | **Four readings on one screen:** total PSU output power from the Corsair AX1200i (`psu.power`, via HWiNFO), title hidden, with three extra lines: CPU power, GPU power and PSU efficiency (`hwinfo:Corsair AX1200i\|PSU Efficiency`) |
 
 > [!NOTE]
 > **The bottom screen depends on this PC's power supply.** Total power, PSU efficiency and the other PSU readings come from
@@ -110,7 +110,9 @@ Three TL Wireless LCD fans on the tested PC, running FanLCD with FanControl (Lia
 
 ## Features
 
-* **Gauges** for any sensor: a big value, a title and up to **three extra lines** (e.g. total PSU power with CPU, GPU and wall power below it).
+* **Up to four readings on one screen**: a big value plus up to **three extra lines** (e.g. total PSU power with CPU power,
+  GPU power and PSU efficiency below it). That's more than the built-in sensor styles of L-Connect 3 offered for the
+  TL Wireless LCD on the tested setup (at the time of writing), and any sensor HWiNFO knows can be used.
 * **Sensors from HWiNFO** (every reading, including motherboard VRM/MOS, PSU and drives) or from the built-in
   LibreHardwareMonitor library, or **Auto**: HWiNFO when it's running, built-in otherwise.
 * **11 built-in themes** plus **8 custom theme slots**. Save, rename, restore, import and export themes as files.
