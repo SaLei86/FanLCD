@@ -90,7 +90,9 @@ namespace FanLCD
         void SetState(string s)
         {
             State = s;
-            if (s != _lastState) { Log.Info("HWiNFO: " + s); _lastState = s; }
+            // Log only real changes (connected / lost / error), not the reading count shifting by one or two.
+            string kind = s.StartsWith("connected") ? "connected" : s;
+            if (kind != _lastState) { Log.Info("HWiNFO: " + s); _lastState = kind; }
         }
 
         void Lost(string why)
