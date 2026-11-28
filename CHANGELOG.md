@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 (2026-11-28)
 
-First public version.
+First public release. Tested on one PC (3 × TL Wireless LCD, Windows 11, HWiNFO 8.26, FanControl v287); see the README.
 
 * Gauges, clock, picture, GIF and test modes for Lian Li TL Wireless LCD fan screens (SL Wireless LCD detected, untested).
 * Sensors from HWiNFO shared memory and/or the built-in LibreHardwareMonitor library; PSU (Corsair AXi), VRM/MOS aliases.

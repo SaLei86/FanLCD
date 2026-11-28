@@ -114,7 +114,9 @@ namespace FanLCD
         public static string Close(Found f, bool stopAutostart)
         {
             var report = new List<string>();
-            foreach (var s in f.Services)
+            // Watcher services restart the main service, so they go first.
+            var ordered = f.Services.OrderBy(sv => (sv.ServiceName + sv.DisplayName).IndexOf("watch", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1).ToList();
+            foreach (var s in ordered)
             {
                 try
                 {

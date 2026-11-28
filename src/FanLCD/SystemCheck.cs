@@ -176,17 +176,17 @@ namespace FanLCD
             string fcExe = FanControlExe();
             bool fcRun = FanControlRunning;
             var fc = new Item { Name = "FanControl" };
-            if (fcRun) { fc.Level = Level.Ok; fc.Status = "running"; fc.Hint = "Lian Li fans need a Lian Li plugin in FanControl's Plugins folder."; }
+            if (fcRun) { fc.Level = Level.Ok; fc.Status = "running"; fc.Hint = "Lian Li fans need the FanControl.LianLi plugin (github.com/lewisgibson/FanControl.LianLi)."; }
             else if (fcExe != null)
             {
                 fc.Level = Level.Warn; fc.Status = "installed, not running";
-                fc.Hint = "FanLCD only drives the screens. FanControl controls the fan speeds; Lian Li fans need a Lian Li plugin in FanControl's Plugins folder.";
+                fc.Hint = "FanLCD only drives the screens. FanControl controls the fan speeds; Lian Li fans need the FanControl.LianLi plugin.";
                 fc.ActionText = "Start FanControl"; fc.Action = () => Start(fcExe);
             }
             else
             {
                 fc.Level = Level.Info; fc.Status = "not installed";
-                fc.Hint = "Recommended for fan speeds (FanLCD only drives the screens). Lian Li fans need a Lian Li plugin in FanControl.";
+                fc.Hint = "Recommended for fan speeds (FanLCD only drives the screens). Lian Li fans need the FanControl.LianLi plugin.";
                 fc.ActionText = "Get FanControl"; fc.Action = () => OpenUrl("https://getfancontrol.com/");
             }
             list.Add(fc);

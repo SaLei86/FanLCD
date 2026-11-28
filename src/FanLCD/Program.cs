@@ -385,7 +385,7 @@ namespace FanLCD
                 $"{AppInfo.Name} {AppInfo.Version}\n{AppInfo.Tagline}\n\n" +
                 "Independent community tool, not affiliated with or endorsed by Lian Li.\n" +
                 "The code was written with AI assistance and uses a reverse-engineered USB protocol. " +
-                "It has only been tested on a small number of setups. Use at your own risk; no warranty.\n\n" +
+                "It has been tested on one PC only. Use at your own risk; no warranty.\n\n" +
                 $"Project page: {AppInfo.Website}\nSupport the project: {AppInfo.SupportUrl}\n\n" +
                 "Open the project page?",
                 AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information);

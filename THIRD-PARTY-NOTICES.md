@@ -12,6 +12,9 @@ apply to those parts. The source code of each is available at the linked project
 | HidSharp | 2.6.4 | Apache-2.0 | https://www.nuget.org/packages/HidSharp (source: https://www.zer7.com/software/hidsharp) |
 | System.Buffers, System.Memory, System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe | 4.6.x / 6.1.x | MIT | https://github.com/dotnet/maintenance-packages |
 
+The setup program is built with **Inno Setup** (https://jrsoftware.org/isinfo.php, © Jordan Russell and Martijn Laan);
+the Inno Setup licence applies to the setup and uninstall engine.
+
 Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
