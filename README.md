@@ -68,11 +68,9 @@
    * Disable **L-Connect** in Task Manager (`Ctrl+Shift+Esc`) → **Startup apps**.
    * Set its services to *Manual*: FanLCD offers this when it starts (**Close them now** → tick *Also stop the services from starting with Windows*).
      Or do it yourself in the Windows **Services** app (`services.msc`): *L-Connect-Service-Watcher* first, then *L-Connect-Service* → Startup type *Manual* → Stop.
-   * Need L-Connect later (pairing, firmware updates)? Start it by hand, then close it again.
-   * **Or uninstall L-Connect** (Windows *Settings → Apps*). This is the cleanest option, since it removes the app and both services. Do the pairing and
-     any firmware updates first, and keep the installer: you'll need to reinstall it to pair new fans or update firmware later.
-     Lighting set in L-Connect may change or reset without it. FanLCD and FanControl.LianLi don't use L-Connect, but running
-     fully without it hasn't been tested yet. If the screens aren't found afterwards, reinstall L-Connect and just keep it closed.
+   * **Keep L-Connect installed, just don't let it start on its own** (recommended rather than uninstalling). That way it's still there
+     for pairing fans or firmware updates: start it by hand when needed, then close it again.
+     (On the tested PC, L-Connect never offered a fan firmware update by itself; the fans had to be updated manually.)
 2. Download **`FanLCD-Setup-<version>.exe`** from the latest [release](../../releases/latest) and run it.
    Windows will probably warn "Windows protected your PC": click **More info → Run anyway** ([why](#why-windows-warns-about-fanlcd-smartscreen)).
 3. Click **Install**. FanLCD starts and opens its settings.
