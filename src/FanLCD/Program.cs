@@ -302,6 +302,7 @@ namespace FanLCD
             _menu.Items.Add(startup);
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add($"About {AppInfo.Name} {AppInfo.Version}…", null, (s, e) => About());
+            _menu.Items.Add("Support FanLCD (Ko-fi)…", null, (s, e) => OpenUrl(AppInfo.SupportUrl));
             var uninstaller = AppControl.Uninstaller;
             if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
@@ -317,6 +318,12 @@ namespace FanLCD
             }
         }
 
+        static void OpenUrl(string url)
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception e) { Log.Warn("Open " + url + ": " + e.Message); }
+        }
+
         void About()
         {
             var r = MessageBox.Show(
@@ -324,7 +331,8 @@ namespace FanLCD
                 "Independent community tool, not affiliated with or endorsed by Lian Li.\n" +
                 "The code was written with AI assistance and uses a reverse-engineered USB protocol. " +
                 "It has only been tested on a small number of setups. Use at your own risk; no warranty.\n\n" +
-                $"Open the project page ({AppInfo.Website})?",
+                $"Project page: {AppInfo.Website}\nSupport the project: {AppInfo.SupportUrl}\n\n" +
+                "Open the project page?",
                 AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r == DialogResult.Yes) try { Process.Start(new ProcessStartInfo(AppInfo.Website) { UseShellExecute = true }); } catch { }
         }

@@ -47,6 +47,7 @@
 * [Uninstall](#uninstall)
 * [Tested hardware](#tested-hardware)
 * [Building from source](#building-from-source)
+* [Support FanLCD](#support-fanlcd)
 * [Credits and licences](#credits-and-licences)
 
 ## Features
@@ -322,6 +323,14 @@ dotnet build src/FanLCD/FanLCD.csproj -c Release
 Every push is built by GitHub Actions, which also compiles the setup program (`installer/FanLCD.iss`, Inno Setup 6) and the
 portable zip; tagged versions (`v*`) become releases.
 The settings file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+## Support FanLCD
+
+FanLCD is free and stays free. If it's useful to you and you'd like to say thanks, you can buy me a coffee:
+
+<p><a href="https://ko-fi.com/salei18509"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a></p>
+
+Bug reports, tested-hardware reports and pull requests help just as much. See [Issues](../../issues).
 
 ## Credits and licences
 

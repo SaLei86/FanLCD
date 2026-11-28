@@ -12,6 +12,7 @@ namespace FanLCD
         public const string Tagline = "Gauges for Lian Li TL / SL wireless LCD fan screens";
         public const string Folder = "FanLCD";
         public const string Website = "https://github.com/SaLei86/FanLCD";
+        public const string SupportUrl = "https://ko-fi.com/salei18509";
         public static string Version => typeof(AppInfo).Assembly.GetName().Version.ToString(3);            // %ProgramData%\FanLCD
         public static readonly string[] OldTaskNames = { "LianLiLcd", "FanDial" };
 
