@@ -1,0 +1,250 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="96" alt="FanLCD icon">
+</p>
+
+<h1 align="center">FanLCD</h1>
+
+<p align="center">
+  <b>Live hardware gauges on the round screens of Lian Li TL / SL Wireless LCD fans, without L-Connect.</b><br>
+  CPU and GPU temperatures, loads, power, PSU readings from HWiNFO, clocks, pictures and GIFs. Download, set up once, forget it.
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.png" alt="Three fan screens showing CPU, GPU and power gauges">
+</p>
+
+> [!WARNING]
+> **Read this before you use FanLCD**
+>
+> * **AI-generated software.** FanLCD was written almost entirely by an AI assistant (Anthropic's Claude), directed and
+>   tested by one person. The code has not been through a professional review or audit.
+> * **Reverse-engineered hardware protocol.** FanLCD talks to the fan screens over USB using a protocol worked out by the
+>   community, not one documented by Lian Li. Bad data could in theory leave a screen blank or confused until the fans are power-cycled.
+>   FanLCD only sends pictures and display settings (brightness, frame rate) and never sends firmware updates, but
+>   **no guarantee of any kind is given**.
+> * **Tested on one PC only** (see [Tested hardware](#tested-hardware)). Other fans, receivers, firmware versions and
+>   Windows setups may not work, or may behave differently.
+> * **Runs as administrator.** Reading CPU sensors and the USB screens needs it. Only download FanLCD from this
+>   repository's [Releases](../../releases) page.
+> * **Not affiliated with Lian Li.** "Lian Li", "L-Connect", "TL" and "SL" are named only to say which hardware FanLCD works
+>   with. FanLCD is not made, endorsed or supported by Lian Li Industrial Co., Ltd.
+>
+> You use FanLCD **at your own risk**. The software is provided "as is", without warranty (see [LICENSE](LICENSE)).
+
+---
+
+## Contents
+
+* [Features](#features)
+* [Download and install](#download-and-install)
+* [First setup](#first-setup)
+* [HWiNFO sensors (recommended)](#hwinfo-sensors-recommended)
+* [Screens, positions and rotation](#screens-positions-and-rotation)
+* [What a screen can show](#what-a-screen-can-show)
+* [Themes, ring styles and sizes](#themes-ring-styles-and-sizes)
+* [Running next to FanControl and L-Connect](#running-next-to-fancontrol-and-l-connect)
+* [Troubleshooting](#troubleshooting)
+* [Uninstall](#uninstall)
+* [Tested hardware](#tested-hardware)
+* [Building from source](#building-from-source)
+* [Credits and licences](#credits-and-licences)
+
+## Features
+
+* **Gauges** for any sensor: a big value, a title and up to **three extra lines** (e.g. total PSU power with CPU, GPU and wall power below it).
+* **Sensors from HWiNFO** (every reading, including motherboard VRM/MOS, PSU and drives) or from the built-in
+  LibreHardwareMonitor library, or **Auto**: HWiNFO when it's running, built-in otherwise.
+* **11 built-in themes** plus **8 custom theme slots**. Save, rename, restore, import and export themes as files.
+* **Ring styles**: smooth or blocks, scale marks with min/max numbers, flat or round ends, glow and rainbow.
+* **Every element can be resized and moved**: title, value, unit, extra lines and min/max numbers. The title can be hidden to make the value bigger.
+* **Any number of screens, any mounting**: each screen gets a position name and a rotation (0/90/180/270°). **Identify screens** shows an arrow on every screen so you can tell which is which.
+* **Other modes**: clock, picture, animated GIF, test pattern, off.
+* **One file.** FanLCD.exe installs itself to Program Files, adds a Start menu entry and starts with Windows. It can also run portable.
+* **Live preview**: the settings window shows exactly what the screen will show.
+* Light/dark settings window that follows your Windows theme.
+
+## Download and install
+
+1. Download **`FanLCD.exe`** from the latest [release](../../releases/latest).
+2. **Close L-Connect completely**, including its background service, because it holds the screens. See
+   [Running next to FanControl and L-Connect](#running-next-to-fancontrol-and-l-connect).
+3. Run `FanLCD.exe`.
+   * Windows SmartScreen may warn about an unknown publisher, because the exe isn't code-signed. Click **More info → Run anyway**,
+     but only if you downloaded it from this repository.
+   * Accept the administrator prompt.
+4. Choose **Install**. FanLCD:
+   * copies itself to `C:\Program Files\FanLCD\`,
+   * adds a Start menu entry and an entry in *Settings → Apps*,
+   * creates a scheduled task that starts it at logon with administrator rights, 20 s after login, with no prompt each time,
+   * starts, and opens the settings window.
+
+   **Run without installing** keeps FanLCD where it is (portable mode; no autostart unless you tick *Start with Windows* in the tray menu).
+5. FanLCD lives in the **tray** (next to the clock). Double-click the icon to open the settings, right-click for the menu.
+
+**Updating:** download the new `FanLCD.exe`, run it, and choose **Update**. Your settings and themes are kept.
+
+Settings, themes and the log are kept in `C:\ProgramData\FanLCD\`.
+
+## First setup
+
+1. In the tray menu or the settings header, click **Identify screens**. For 20 s every screen shows its number,
+   its position name, its serial number and an arrow labelled **UP**.
+2. In the settings window, pick a screen on the left and open the **Screen** tab:
+   * **Position name**: what you call this screen, e.g. *Top fan*, *Front middle*, *Rear*.
+   * **Rotation**: choose the value that makes the arrow point up on that fan (see [rotation](#screens-positions-and-rotation)).
+3. **Content** tab: choose what the screen shows: mode *Gauge*, a sensor, a title, a unit, the range and the warning levels.
+4. **Look** tab: pick a theme.
+5. Click **Save & apply**. The screens update straight away, and FanLCD keeps running in the background from then on.
+
+## HWiNFO sensors (recommended)
+
+FanLCD can read every sensor HWiNFO shows: motherboard VRM/MOS temperatures, PSU power (e.g. Corsair AXi/HXi), drive
+temperatures, per-core clocks and more. HWiNFO has to share them first:
+
+1. Install and start **[HWiNFO](https://www.hwinfo.com/)**. *Sensors-only* mode is enough.
+2. In the **Sensors** window, click the **gear icon** (bottom right) to open *Sensor Settings*.
+3. Click **Main Settings** at the bottom of *Sensor Settings*. (The option is not on the *Sensor Settings* tabs.)
+4. In *Main Settings*, on the **General / User Interface** tab, tick **Shared Memory Support**. Click **OK**, then **OK** again.
+5. *(Optional but recommended)* In *Sensor Settings → General*, set **Polling Period** to **1000 ms** (or 500 ms) and
+   click **Set**. HWiNFO only updates its values this often, so a 2000 ms period means the screens change every 2 s at best.
+6. *(Optional)* Let HWiNFO start with Windows. Its *Main Settings* have an auto-start option, so FanLCD always finds it.
+7. In FanLCD's settings, set **Sensors from** (bottom bar) to **Auto** or **HWiNFO only**. The header should now show
+   **HWiNFO: connected, N sensors / N readings**. Click **Refresh** next to *Sensor* to reload the list.
+
+| Status in FanLCD | Meaning |
+| --- | --- |
+| `connected, … readings` | Working. |
+| `not found — start HWiNFO and tick … Shared Memory Support` | HWiNFO isn't running, or shared memory is off (step 4). |
+| `shared memory switched off (free version: 12-hour limit …)` | The **free HWiNFO** switches shared memory off after 12 hours. Tick it again, or restart HWiNFO. In **Auto** mode FanLCD falls back to the built-in sensors in the meantime. |
+| `could not open shared memory (…)` | Unexpected error; please open an issue with that line and your `FanLCD.log`. |
+
+HWiNFO readings appear in the sensor lists as `hwinfo:<sensor>|<label>`, e.g.
+`hwinfo:Corsair AX1200i|PSU Power Out`. The short names (aliases) such as `cpu.temp` use HWiNFO automatically when it's available.
+
+## Screens, positions and rotation
+
+FanLCD finds every TL / SL Wireless LCD screen that is connected and keeps them apart by serial number, so any number of fans
+in any position works: front intake, top radiator, bottom, side, or mixed.
+
+<p align="center"><img src="docs/images/identify.png" alt="Identify screen at 0 and 90 degrees"></p>
+
+* **Which screen is which?** Use **Identify screens**: the big number matches the order in the settings list, and the position name shows on the screen.
+* **Rotation:** a fan can be mounted turned by 90°, 180° or 270°, for example on a top radiator or upside down. Open the
+  **Screen** tab and pick the rotation that makes the arrow point up. *90° clockwise* turns the picture a quarter turn clockwise.
+* **Swap what two screens show:** change the **Serial number** of each entry, or rename the positions.
+
+## What a screen can show
+
+| Mode | What it shows |
+| --- | --- |
+| **Gauge** | Ring gauge with a big value, an optional title and up to 3 extra lines. A picture can be put behind it. |
+| **Clock** | Time and date (24 h or 12 h). |
+| **Image** | A still picture (PNG/JPG), cropped to the round screen. |
+| **Gif** | An animated GIF. |
+| **Test** | The identify pattern. |
+| **Off** | Black screen. |
+
+<p align="center"><img src="docs/images/extra-lines.png" alt="Gauge with 0 to 3 extra lines"></p>
+
+**Sensor names (aliases).** They work with HWiNFO and with the built-in library:
+
+| Alias | Reading |
+| --- | --- |
+| `cpu.temp`, `cpu.ccd1`, `cpu.ccd2` | CPU temperature (Tctl/Tdie), per-CCD temperatures |
+| `cpu.load`, `cpu.power`, `cpu.clock` | CPU total load, package power, average clock |
+| `gpu.temp`, `gpu.hotspot`, `gpu.memtemp` | GPU edge, hot spot and memory temperature |
+| `gpu.load`, `gpu.power`, `gpu.clock`, `gpu.fan`, `gpu.vram` | GPU load, power, clock, fan speed, VRAM used (GB) |
+| `ram.load`, `ram.used` | Memory load (%), memory used (GB) |
+| `mb.vrm` | Motherboard VRM / MOS temperature |
+| `psu.power`, `psu.in` | PSU output and input power. **HWiNFO only**: needs a PSU HWiNFO can read (e.g. Corsair AXi/HXi). |
+
+Anything else: pick an `hwinfo:…` entry or a built-in `/…` identifier from the list, or use **List sensors…** in the tray menu,
+which writes every sensor with its exact name to `C:\ProgramData\FanLCD\sensors.txt`.
+
+## Themes, ring styles and sizes
+
+<p align="center"><img src="docs/images/themes.png" alt="The 11 built-in themes"></p>
+
+A theme sets the colours, background, ring width, glow/rainbow and the ring style. On the **Look** tab:
+
+* **Save to theme** stores the current look in the selected theme. A changed built-in theme is marked *(changed)*;
+  **Restore default** brings back the original.
+* **8 custom slots**: select *Slot N: (empty)*, then **Save into slot…** and give it a name. **Rename…** and **Clear slot**
+  manage slots; **Revert to saved** undoes unsaved edits.
+* **Import… / Export…** share themes as `.fanlcdtheme` files (plain text).
+* **Copy look to all screens** applies this screen's look to all the others; what they show stays as it is.
+
+<p align="center"><img src="docs/images/ring-styles.png" alt="Smooth ring, blocks, scale marks"></p>
+
+**Layout** tab: resize the title, value, unit, extra lines and min/max numbers (50–200 %) and move them up or down. On the
+**Content** tab, untick **show title** to hide the title; the value moves up and gets bigger.
+
+<p align="center"><img src="docs/images/sizes.png" alt="Default sizes, enlarged elements, hidden title"></p>
+
+## Running next to FanControl and L-Connect
+
+* **L-Connect 3 must not run** while FanLCD drives the screens. Both talk to the same USB device, and whichever opens it first wins.
+  Quit L-Connect from its tray icon **and** stop or disable its background service (Windows *Services* app, look for the
+  Lian Li / L-Connect service), or uninstall it. If FanLCD shows "No LCD screens found. Is L-Connect still running?", this is the reason.
+* **Fan speeds and lighting** are not FanLCD's job. [FanControl](https://getfancontrol.com/) with a Lian Li wireless plugin
+  can control the fans while FanLCD drives the screens. FanLCD uses only the screens' own USB connection, not the wireless
+  dongle, so the two don't get in each other's way.
+* **CPU sensors without HWiNFO** need the [PawnIO](https://pawnio.eu/) driver (installed with FanControl / LibreHardwareMonitor,
+  or `winget install PawnIO`). With **Sensors from: HWiNFO only** FanLCD doesn't load the built-in library or the driver at all,
+  which also helps if an anti-cheat system objects to the driver.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| "No LCD screens found" | L-Connect or its service is still running; quit and stop both. Check the fans' USB receiver/hub is connected. |
+| Screens show nothing new / a stale picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
+| A value shows `--` | The sensor wasn't found. Check its name (tray → **List sensors…**); for `hwinfo:` sensors check the HWiNFO status. |
+| Values update slowly | Lower *Update every (ms)* in the bottom bar and HWiNFO's *Polling Period*. |
+| Picture is sideways | Set the screen's **Rotation** (Screen tab) using **Identify screens**. |
+| Something else | Open an [issue](../../issues) and attach `C:\ProgramData\FanLCD\FanLCD.log`. Turn on `debug_log = true` in the settings file for more detail. |
+
+## Uninstall
+
+Tray menu → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This removes the program, the
+Start menu entry and the startup task. You can choose to keep or delete your settings in `C:\ProgramData\FanLCD\`.
+
+## Tested hardware
+
+FanLCD has been developed and tested on **one** PC:
+
+| Part | Model |
+| --- | --- |
+| Fans with screens | 3 × Lian Li **TL Wireless LCD** (screen USB ID `1CBE:0006`) via the Lian Li wireless receiver / USB hub |
+| Other Lian Li hardware in the PC | SL-INF wireless and SL wireless fans, Galahad II Trinity Performance AIO (not used by FanLCD) |
+| OS | Windows 11 |
+| CPU / board | AMD Ryzen 9 7950X3D, ASRock X870E Taichi |
+| GPU | Gigabyte Radeon RX 9070 Gaming OC 16G |
+| PSU | Corsair AX1200i (read through HWiNFO) |
+| Software alongside | HWiNFO 8.26 (free), FanControl v287 with a Lian Li wireless plugin |
+
+**SL Wireless LCD** fans (`1CBE:0005`) use the same protocol in the code this is based on and are detected, but they have
+**not been tested**. Reports for other setups are welcome as [issues](../../issues), whether it works or not.
+
+## Building from source
+
+Requirements: Windows with the .NET SDK 8 (or Visual Studio 2022) and the .NET Framework 4.8 developer pack.
+
+```powershell
+git clone https://github.com/SaLei86/FanLCD
+cd FanLCD
+dotnet build src/FanLCD/FanLCD.csproj -c Release
+# -> src/FanLCD/bin/Release/net48/FanLCD.exe (single file, libraries embedded)
+```
+
+Every push is built by GitHub Actions; tagged versions (`v*`) are published as releases.
+The settings file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+## Credits and licences
+
+* FanLCD is released under the [MIT License](LICENSE).
+* The LCD protocol is based on **[lian-li-linux](https://github.com/sgtaziz/lian-li-linux)** by sgtaziz (MIT).
+* Bundled libraries: LibreHardwareMonitor (MPL-2.0), DiskInfoToolkit, RAMSPDToolkit, BlackSharp (MPL-2.0),
+  HidSharp (Apache-2.0), System.Memory and friends (MIT). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+* HWiNFO is a product of Martin Malík (REALiX). FanLCD only reads its shared memory and does not include any HWiNFO code.
+* The icon, themes and screen designs are original.

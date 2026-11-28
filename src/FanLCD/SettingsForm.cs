@@ -1,0 +1,812 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using FanLCD.Util;
+
+namespace FanLCD
+{
+    /// <summary>Settings window: per-screen mode, sensors, colours, picture, rotation, with live preview.</summary>
+    internal sealed class SettingsForm : Form
+    {
+        readonly AppSettings _settings;
+        readonly SensorHub _sensors;
+        readonly HashSet<string> _connected;
+        readonly Action _identify, _applied;
+        readonly List<string> _sensorItems;
+        bool _loading;
+        ScreenSettings _cur;
+
+        readonly ListBox _list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+        readonly ComboBox _serial = DropDownList(), _mode = DropDownList(), _rotate = DropDownList(), _theme = DropDownList();
+        readonly Button _cBg1 = ColorButton(), _cBg2 = ColorButton();
+        readonly NumericUpDown _thick = new NumericUpDown { Minimum = 6, Maximum = 60, Width = 55 };
+        readonly NumericUpDown _segments = new NumericUpDown { Minimum = 0, Maximum = 60, Width = 55 };
+        readonly CheckBox _ticks = new CheckBox { Text = "scale marks", AutoSize = true }, _flat = new CheckBox { Text = "flat ends", AutoSize = true };
+        readonly CheckBox _glow = new CheckBox { Text = "glow", AutoSize = true }, _rainbow = new CheckBox { Text = "rainbow ring", AutoSize = true };
+        readonly ComboBox _sensor = Editable(), _sensor2 = Editable(), _sensor3 = Editable(), _sensor4 = Editable();
+        readonly TextBox _label = new TextBox(), _unit = new TextBox(), _label2 = new TextBox(), _unit2 = new TextBox(), _label3 = new TextBox(), _unit3 = new TextBox(), _label4 = new TextBox(), _unit4 = new TextBox(), _image = new TextBox();
+        readonly NumericUpDown _min = Num(), _max = Num(), _warn = Num(), _crit = Num();
+        readonly NumericUpDown _dec = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
+        readonly NumericUpDown _dec2 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
+        readonly NumericUpDown _dec3 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
+        readonly NumericUpDown _dec4 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
+        readonly NumericUpDown _lineScale = Pct(150);
+        readonly NumericUpDown _titleSize = Pct(200), _valueSize = Pct(200), _unitSize = Pct(200), _numSize = Pct(200);
+        readonly NumericUpDown _titleShift = Shift(), _valueShift = Shift(), _linesShift = Shift();
+        readonly TextBox _position = new TextBox { Width = 160 };
+        readonly CheckBox _showTitle = new CheckBox { Text = "show title", AutoSize = true, Checked = true };
+        static NumericUpDown Pct(int max) => new NumericUpDown { Minimum = 50, Maximum = max, Increment = 5, Width = 55, Value = 100 };
+        static NumericUpDown Shift() => new NumericUpDown { Minimum = -80, Maximum = 80, Increment = 2, Width = 55 };
+        readonly TrackBar _dim = Slider(), _bright = Slider();
+        readonly CheckBox _h24 = new CheckBox { Text = "24-hour clock", AutoSize = true };
+        readonly Button _cAccent = ColorButton(), _cWarn = ColorButton(), _cCrit = ColorButton(), _cText = ColorButton(), _cTrack = ColorButton();
+        readonly NumericUpDown _update = new NumericUpDown { Minimum = 250, Maximum = 10000, Increment = 250, Width = 80 };
+        readonly NumericUpDown _quality = new NumericUpDown { Minimum = 50, Maximum = 100, Width = 60 };
+        readonly Button _saveTheme = new Button { Text = "Save to theme", AutoSize = true },
+                        _restoreTheme = new Button { Text = "Restore default", AutoSize = true },
+                        _renameTheme = new Button { Text = "Rename…", AutoSize = true },
+                        _clearTheme = new Button { Text = "Clear slot", AutoSize = true };
+        readonly ComboBox _source = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230 };
+        readonly Label _hwState = new Label { AutoSize = true, Margin = new Padding(6, 7, 2, 3), ForeColor = Color.DimGray };
+        readonly PictureBox _preview = new PictureBox { Width = 300, Height = 300, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Black };
+        readonly Label _reading = new Label { AutoSize = false, Width = 300, Height = 110 };
+        readonly Timer _previewTimer = new Timer { Interval = 250 };
+        readonly Dictionary<string, Image> _imageCache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
+
+        static ComboBox DropDownList() => new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
+        static ComboBox Editable() => new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 260, DropDownWidth = 520 };
+        static NumericUpDown Num() => new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 1, Width = 70 };
+        static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
+        static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
+
+        public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied)
+        {
+            _settings = settings;
+            _sensors = sensors;
+            _connected = new HashSet<string>(connectedSerials, StringComparer.OrdinalIgnoreCase);
+            _identify = identify;
+            _applied = applied;
+
+            // Every connected screen gets an entry, even without a [screen] section yet.
+            foreach (var serial in _connected.Where(s => _settings.Screens.All(x => x.Serial != s)))
+                _settings.Screens.Add(new ScreenSettings { Name = "screen" + (_settings.Screens.Count + 1), Serial = serial, Mode = ScreenMode.Clock });
+
+            _sensorItems = BuildSensorItems();
+
+            Text = AppInfo.Name + " settings";
+            Icon = AppIcon.Get();
+            StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ClientSize = new Size(1280, 820);
+            MinimumSize = new Size(1100, 640);
+
+            BuildLayout();
+            Wire();
+
+            _update.Value = Math.Max(_update.Minimum, Math.Min(_update.Maximum, _settings.UpdateMs));
+            _quality.Value = Math.Max(_quality.Minimum, Math.Min(_quality.Maximum, _settings.JpegQuality));
+            _source.Items.AddRange(new object[] { "Auto (HWiNFO if running)", "HWiNFO only", "Built-in only (LHM)" });
+            _source.SelectedIndex = _settings.Source == SensorSource.HwInfo ? 1 : _settings.Source == SensorSource.Lhm ? 2 : 0;
+            _hwState.Text = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
+            RefreshList();
+            if (_list.Items.Count > 0) _list.SelectedIndex = 0;
+        }
+
+        Palette _p;
+        Panel[] _sections;
+
+        void BuildLayout()
+        {
+            _p = Palette.Current();
+            BackColor = _p.Window;
+            ForeColor = _p.Text;
+            Font = new Font("Segoe UI", 9.5f);
+            HandleCreated += (s, e) => Ui.TitleBar(this, _p.Dark);
+
+            _mode.Items.AddRange(Enum.GetNames(typeof(ScreenMode)));
+            FillThemes();
+            _rotate.Items.AddRange(new object[] { "0°", "90° clockwise", "180°", "270° clockwise (90° anticlockwise)" });
+            FillSensorCombos();
+
+            Label Muted(string t) => new Label { Text = t, AutoSize = true, Margin = new Padding(8, 7, 2, 3), Tag = "muted" };
+            FlowLayoutPanel Flow(params Control[] cs)
+            {
+                var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
+                f.Controls.AddRange(cs);
+                return f;
+            }
+            Button Btn(string t, Action a) { var b = new Button { Text = t, AutoSize = true, Margin = new Padding(0, 2, 6, 2) }; b.Click += (s, e) => a(); return b; }
+            void Row(Card card, string caption, Control c)
+            {
+                card.Body.Controls.Add(new Label { Text = caption, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 8, 4), Tag = "muted" });
+                c.Margin = new Padding(0, 3, 0, 3);
+                card.Body.Controls.Add(c);
+            }
+            Panel Section(params Card[] cards)
+            {
+                var f = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
+                                              Padding = new Padding(16, 8, 16, 8), BackColor = _p.Window, Visible = false };
+                f.Controls.AddRange(cards);
+                f.Resize += (s, e) => { foreach (Control c in f.Controls) c.MinimumSize = new Size(Math.Max(300, f.ClientSize.Width - 56), 0); };
+                // vertical scrolling only
+                f.AutoScroll = false; f.HorizontalScroll.Maximum = 0; f.HorizontalScroll.Visible = false; f.AutoScroll = true;
+                return f;
+            }
+
+            // ---- header ----
+            var header = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = _p.Sidebar, Padding = new Padding(18, 12, 18, 8) };
+            var logo = new PictureBox { Image = new Icon(AppIcon.Get(), 48, 48).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(40, 40), Location = new Point(18, 14), Tag = "keep" };
+            var title = new Label { Text = AppInfo.Name, Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Location = new Point(68, 10) };
+            var tagline = new Label { Text = AppInfo.Tagline + "  ·  v" + AppInfo.Version, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
+            var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            identify.Click += (s, e) => _identify?.Invoke();
+            _hwState.AutoSize = true; _hwState.Tag = "muted"; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            header.Controls.AddRange(new Control[] { logo, title, tagline, identify, _hwState });
+            header.Resize += (s, e) =>
+            {
+                identify.Location = new Point(header.Width - identify.Width - 18, 18);
+                _hwState.Location = new Point(identify.Left - _hwState.Width - 16, 24);
+            };
+            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(identify.Left - _hwState.Width - 16, 24);
+
+            // ---- sidebar: screens ----
+            var sidebar = new Panel { Dock = DockStyle.Left, Width = 250, BackColor = _p.Sidebar, Padding = new Padding(12, 8, 12, 12) };
+            var screensCaption = new Label { Text = "SCREENS", Dock = DockStyle.Top, Height = 28, Font = new Font("Segoe UI Semibold", 8.5f), Tag = "muted", TextAlign = ContentAlignment.MiddleLeft };
+            _list.DrawMode = DrawMode.OwnerDrawFixed;
+            _list.ItemHeight = 60;
+            _list.DrawItem += DrawScreenItem;
+            _list.Dock = DockStyle.Fill;
+            sidebar.Controls.Add(_list);
+            sidebar.Controls.Add(screensCaption);
+
+            // ---- sections ----
+            var cShow = new Card("What the screen shows", _p);
+            Row(cShow, "Mode", _mode);
+            Row(cShow, "Sensor", Flow(_sensor, Btn("Refresh", RefreshSensors)));
+            Row(cShow, "Title", Flow(_label, _showTitle));
+            Row(cShow, "Unit", Flow(_unit, Muted("decimals"), _dec));
+            Row(cShow, "Gauge range", Flow(Muted("min"), _min, Muted("max"), _max));
+            Row(cShow, "Warn / critical", Flow(_warn, _crit));
+
+            var cLines = new Card("Extra lines under the value", _p);
+            Row(cLines, "Line 2", _sensor2);
+            Row(cLines, "", Flow(Muted("title"), _label2, Muted("unit"), _unit2, Muted("decimals"), _dec2));
+            Row(cLines, "Line 3", _sensor3);
+            Row(cLines, "", Flow(Muted("title"), _label3, Muted("unit"), _unit3, Muted("decimals"), _dec3));
+            Row(cLines, "Line 4", _sensor4);
+            Row(cLines, "", Flow(Muted("title"), _label4, Muted("unit"), _unit4, Muted("decimals"), _dec4));
+
+            var browse = new Button { Text = "Browse…", AutoSize = true };
+            var clear = new Button { Text = "Clear", AutoSize = true };
+            browse.Click += (s, e) => BrowseImage();
+            clear.Click += (s, e) => _image.Text = "";
+            _image.Width = 230;
+            var cPic = new Card("Picture, GIF and clock", _p);
+            Row(cPic, "Picture / GIF", Flow(_image, browse, clear));
+            Row(cPic, "Darken picture %", _dim);
+            Row(cPic, "Clock", _h24);
+
+            _theme.Width = 260; _theme.DropDownWidth = 320; _theme.MaxDropDownItems = 24;
+            _saveTheme.Click += (s, e) => SaveToTheme();
+            _restoreTheme.Click += (s, e) => RestoreTheme();
+            _renameTheme.Click += (s, e) => RenameTheme();
+            _clearTheme.Click += (s, e) => ClearTheme();
+            var cTheme = new Card("Theme", _p);
+            Row(cTheme, "Theme", _theme);
+            foreach (var b in new[] { _saveTheme, _restoreTheme, _renameTheme, _clearTheme }) b.Margin = new Padding(0, 2, 6, 2);
+            Row(cTheme, "", Flow(_saveTheme, _restoreTheme));
+            Row(cTheme, "Custom slots", Flow(_renameTheme, _clearTheme));
+            Row(cTheme, "Share", Flow(Btn("Import…", ImportTheme), Btn("Export…", ExportTheme)));
+            Row(cTheme, "", Btn("Copy look to all screens", CopyLookToAll));
+
+            var cColours = new Card("Colours", _p);
+            Row(cColours, "Ring", Flow(Muted("normal"), _cAccent, Muted("warn"), _cWarn, Muted("critical"), _cCrit, Muted("track"), _cTrack));
+            Row(cColours, "Text", _cText);
+            Row(cColours, "Background", Flow(Muted("centre"), _cBg1, Muted("edge"), _cBg2));
+
+            var cRing = new Card("Ring style", _p);
+            Row(cRing, "Width", _thick);
+            Row(cRing, "Blocks", Flow(_segments, Muted("0 = smooth ring, 20–40 = blocks")));
+            Row(cRing, "Details", Flow(_ticks, _flat, _glow, _rainbow));
+
+            var cSizes = new Card("Sizes (%)", _p);
+            Row(cSizes, "Title", Flow(_titleSize, Muted("untick \"show title\" (Content) to hide it and enlarge the value")));
+            Row(cSizes, "Value", _valueSize);
+            Row(cSizes, "Unit", _unitSize);
+            Row(cSizes, "Extra lines", Flow(_lineScale, Muted("100 = automatic by number of lines")));
+            Row(cSizes, "Min / max numbers", _numSize);
+            var cMove = new Card("Position (px, + moves down)", _p);
+            Row(cMove, "Title", _titleShift);
+            Row(cMove, "Value", _valueShift);
+            Row(cMove, "Extra lines", _linesShift);
+            Row(cMove, "", Btn("Reset sizes and positions", () =>
+            {
+                foreach (var n in new[] { _titleSize, _valueSize, _unitSize, _lineScale, _numSize }) n.Value = 100;
+                foreach (var n in new[] { _titleShift, _valueShift, _linesShift }) n.Value = 0;
+            }));
+
+            var cScreen = new Card("This screen", _p);
+            Row(cScreen, "Serial number", _serial);
+            Row(cScreen, "Position name", Flow(_position, Muted("e.g. Top fan — shown in the list")));
+            Row(cScreen, "Rotation", _rotate);
+            Row(cScreen, "", Muted("Click Identify screens: each screen shows its number and an arrow.\nPick the rotation that makes the arrow point up on that fan."));
+            Row(cScreen, "Brightness %", _bright);
+
+            _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen) };
+            var center = new Panel { Dock = DockStyle.Fill, BackColor = _p.Window };
+            foreach (var sec in _sections) center.Controls.Add(sec);
+            var tabs = new TabStripBar(_p, "Content", "Look", "Layout", "Screen");
+            tabs.Selected += idx => { for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = k == idx; };
+            center.Controls.Add(tabs);
+            tabs.Select(0);
+
+            // ---- preview ----
+            var right = new Panel { Dock = DockStyle.Right, Width = 370, BackColor = _p.Window, Padding = new Padding(16, 16, 24, 16) };
+            var prevCaption = new Label { Text = "LIVE PREVIEW", AutoSize = true, Location = new Point(30, 14), Font = new Font("Segoe UI Semibold", 8.5f), Tag = "muted" };
+            _preview.Size = new Size(320, 320);
+            _preview.Location = new Point(30, 40);
+            _preview.BackColor = Color.Black;
+            _preview.Tag = "keep";
+            using (var gp = new GraphicsPath()) { gp.AddEllipse(0, 0, 320, 320); _preview.Region = new Region(gp); }
+            _reading.Location = new Point(30, 372);
+            _reading.Size = new Size(330, 130);
+            _reading.Tag = "muted";
+            right.Controls.AddRange(new Control[] { prevCaption, _preview, _reading });
+
+            // ---- bottom bar ----
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = _p.Sidebar };
+            var general = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 14, 0, 0), WrapContents = false, BackColor = _p.Sidebar };
+            general.Controls.AddRange(new Control[] { Muted("Update every (ms)"), _update, Muted("  JPEG quality"), _quality, Muted("  Sensors from"), _source });
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 11, 14, 0), WrapContents = false, BackColor = _p.Sidebar };
+            var save = new PrimaryButton("Save && apply", _p);
+            var close = new Button { Text = "Close", AutoSize = true };
+            save.Click += (s, e) => Save();
+            close.Click += (s, e) => Close();
+            buttons.Controls.AddRange(new Control[] { save, close });
+            bottom.Controls.Add(general);
+            bottom.Controls.Add(buttons);
+
+            Controls.Add(center);
+            Controls.Add(right);
+            Controls.Add(sidebar);
+            Controls.Add(header);
+            Controls.Add(bottom);
+            AcceptButton = save;
+
+            _label.Width = 160; _unit.Width = 70; _label2.Width = 110; _unit2.Width = 50; _label3.Width = 110; _unit3.Width = 50; _label4.Width = 110; _unit4.Width = 50;
+            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4 }) c.Width = 250;
+            foreach (var c in new[] { _mode, _serial, _rotate, _source }) c.Width = 250;
+            _source.Width = 200;
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2 }) { b.Tag = "keep"; b.Width = 44; b.Height = 26; b.FlatAppearance.BorderColor = _p.Border; b.Cursor = Cursors.Hand; }
+            _dim.Width = 260; _bright.Width = 260;
+            Ui.Style(this, _p);
+            foreach (var t in new[] { _dim, _bright }) t.BackColor = _p.Card;
+        }
+
+        void DrawScreenItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0 || e.Index >= _settings.Screens.Count) return;
+            var sc = _settings.Screens[e.Index];
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            bool sel = (e.State & DrawItemState.Selected) != 0;
+            using (var bg = new SolidBrush(_p.Sidebar)) g.FillRectangle(bg, e.Bounds);
+            var r = new RectangleF(e.Bounds.X + 2, e.Bounds.Y + 3, e.Bounds.Width - 4, e.Bounds.Height - 6);
+            if (sel)
+                using (var path = Ui.Round(r, 8))
+                using (var b = new SolidBrush(_p.Card))
+                using (var acc = new SolidBrush(_p.Accent))
+                {
+                    g.FillPath(b, path);
+                    g.FillRectangle(acc, r.X, r.Y + 12, 3, r.Height - 24);
+                }
+            bool on = _connected.Contains(sc.Serial);
+            using (var dot = new SolidBrush(on ? _p.Good : _p.Bad)) g.FillEllipse(dot, r.X + 14, r.Y + 13, 9, 9);
+            string name = string.IsNullOrWhiteSpace(sc.Position) ? $"Screen {e.Index + 1}" : sc.Position;
+            string what = sc.Mode == ScreenMode.Gauge ? (string.IsNullOrEmpty(sc.Label) ? "Gauge" : sc.Label) : sc.Mode.ToString();
+            using (var f1 = new Font("Segoe UI Semibold", 10f))
+            using (var f2 = new Font("Segoe UI", 8.5f))
+            using (var t1 = new SolidBrush(_p.Text))
+            using (var t2 = new SolidBrush(_p.Muted))
+            {
+                g.DrawString(name, f1, t1, r.X + 30, r.Y + 6);
+                g.DrawString(what + (on ? "" : "  ·  not connected") + (string.IsNullOrEmpty(sc.Theme) ? "" : "  ·  " + sc.Theme), f2, t2, r.X + 30, r.Y + 28);
+            }
+        }
+
+        void Wire()
+        {
+            _list.SelectedIndexChanged += (s, e) => LoadScreen();
+            EventHandler changed = (s, e) => { if (!_loading) { StoreScreen(); _previewTimer.Stop(); _previewTimer.Start(); } };
+            foreach (var c in new Control[] { _serial, _mode, _rotate, _sensor, _sensor2, _sensor3, _sensor4 }) ((ComboBox)c).SelectedIndexChanged += changed;
+            foreach (var c in new Control[] { _sensor, _sensor2, _sensor3, _sensor4, _label, _unit, _label2, _unit2, _label3, _unit3, _label4, _unit4, _position, _image }) c.TextChanged += changed;
+            foreach (var n in new[] { _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
+            _ticks.CheckedChanged += changed;
+            _showTitle.CheckedChanged += changed;
+            _flat.CheckedChanged += changed;
+            _glow.CheckedChanged += changed;
+            _rainbow.CheckedChanged += changed;
+            _theme.SelectedIndexChanged += (s, e) => OnThemeSelected();
+            _dim.ValueChanged += changed;
+            _bright.ValueChanged += changed;
+            _h24.CheckedChanged += changed;
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2 })
+                b.Click += (s, e) =>
+                {
+                    using (var dlg = new ColorDialog { Color = ((Button)s).BackColor, FullOpen = true })
+                        if (dlg.ShowDialog(this) == DialogResult.OK) { ((Button)s).BackColor = dlg.Color; changed(s, e); }
+                };
+            _previewTimer.Tick += (s, e) => { _previewTimer.Stop(); UpdatePreview(); };
+            var live = new Timer { Interval = 2000 };
+            live.Tick += (s, e) =>
+            {
+                string st = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
+                bool nowUp = st.Contains("connected") && !_hwState.Text.Contains("connected");
+                _hwState.Text = st;
+                if (nowUp) RefreshSensors(); // HWiNFO came up while the window was open
+            };
+            live.Tick += (s, e) => { if (Visible) UpdatePreview(); };
+            live.Start();
+            FormClosed += (s, e) => { live.Dispose(); _previewTimer.Dispose(); foreach (var i in _imageCache.Values) i.Dispose(); };
+        }
+
+        List<string> BuildSensorItems()
+        {
+            var items = SensorHub.Aliases.ToList();
+            if (_sensors != null)
+            {
+                _sensors.Update(true);
+                items.AddRange(_sensors.ListAll().Select(x => $"{x.id}   ({x.label})"));
+            }
+            return items;
+        }
+
+        void FillSensorCombos()
+        {
+            bool was = _loading; _loading = true;
+            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4 })
+            {
+                string text = c.Text;
+                c.BeginUpdate();
+                c.Items.Clear();
+                if (c != _sensor) c.Items.Add("");
+                c.Items.AddRange(_sensorItems.Cast<object>().ToArray());
+                c.EndUpdate();
+                c.Text = text;
+            }
+            _loading = was;
+        }
+
+        void RefreshSensors()
+        {
+            _sensorItems.Clear();
+            _sensorItems.AddRange(BuildSensorItems());
+            FillSensorCombos();
+            if (_cur != null) LoadScreen();
+            _hwState.Text = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
+        }
+
+        // ---------------- themes ----------------
+
+        sealed class ThemeEntry
+        {
+            public Theme Theme;   // null for "(none)" and empty slots
+            public int Slot = -1; // slot index for slot entries
+            public bool None;
+            public string Text;
+            public override string ToString() => Text;
+        }
+
+        ThemeEntry SelectedEntry => _theme.SelectedItem as ThemeEntry;
+
+        void FillThemes(string selectName = null, int selectSlot = -1)
+        {
+            bool was = _loading; _loading = true;
+            _theme.BeginUpdate();
+            _theme.Items.Clear();
+            _theme.Items.Add(new ThemeEntry { None = true, Text = "(no theme)" });
+            foreach (var t in Themes.BuiltIn)
+                _theme.Items.Add(new ThemeEntry { Theme = t, Text = t.Name + (t.IsModified ? "  (changed)" : "") });
+            for (int i = 0; i < Themes.SlotCount; i++)
+            {
+                var t = Themes.Slots[i];
+                _theme.Items.Add(new ThemeEntry { Theme = t, Slot = i, Text = $"Slot {i + 1}: " + (t == null ? "(empty)" : t.Name) });
+            }
+            _theme.EndUpdate();
+            SelectThemeEntry(selectName, selectSlot);
+            _loading = was;
+            UpdateThemeButtons();
+        }
+
+        void SelectThemeEntry(string name, int slot = -1)
+        {
+            bool was = _loading; _loading = true;
+            int idx = 0;
+            for (int i = 0; i < _theme.Items.Count; i++)
+            {
+                var e = (ThemeEntry)_theme.Items[i];
+                if (slot >= 0 ? e.Slot == slot
+                              : e.Theme != null && string.Equals(e.Theme.Name, name, StringComparison.OrdinalIgnoreCase)) { idx = i; break; }
+            }
+            _theme.SelectedIndex = idx;
+            _loading = was;
+            UpdateThemeButtons();
+        }
+
+        void UpdateThemeButtons()
+        {
+            var e = SelectedEntry;
+            bool builtIn = e?.Theme != null && e.Theme.IsBuiltIn;
+            bool slot = e != null && e.Slot >= 0, filled = slot && e.Theme != null;
+            _saveTheme.Enabled = e != null && !e.None;
+            _saveTheme.Text = slot && !filled ? "Save into slot…" : "Save to theme";
+            _restoreTheme.Enabled = builtIn || filled;
+            _restoreTheme.Text = filled ? "Revert to saved" : "Restore default";
+            _renameTheme.Enabled = filled;
+            _clearTheme.Enabled = filled;
+        }
+
+        void OnThemeSelected()
+        {
+            if (_loading || _cur == null) return;
+            var e = SelectedEntry;
+            UpdateThemeButtons();
+            if (e == null) return;
+            StoreScreen();
+            if (e.Theme == null) { _cur.Theme = ""; RefreshList(); return; } // "(no theme)" or an empty slot: look stays
+            Themes.Apply(_cur, e.Theme);
+            LoadScreen();
+            RefreshList();
+        }
+
+        void ApplyAndSelect(Theme t)
+        {
+            if (_cur != null && t != null) { Themes.Apply(_cur, t); LoadScreen(); RefreshList(); }
+            FillThemes(t?.Name, t != null && t.IsUser ? t.Slot : -1);
+        }
+
+        void RenameScreensTheme(string oldName, string newName)
+        {
+            foreach (var sc in _settings.Screens.Where(x => string.Equals(x.Theme, oldName, StringComparison.OrdinalIgnoreCase)))
+                sc.Theme = newName;
+        }
+
+        static string Prompt(IWin32Window owner, string title, string text, string value)
+        {
+            using (var f = new Form { Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
+                                      StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(360, 110), Font = new Font("Segoe UI", 9f) })
+            {
+                var lbl = new Label { Text = text, Left = 12, Top = 12, AutoSize = true };
+                var box = new TextBox { Text = value, Left = 12, Top = 36, Width = 336 };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Left = 192, Top = 72, Width = 75 };
+                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Left = 273, Top = 72, Width = 75 };
+                f.Controls.AddRange(new Control[] { lbl, box, ok, cancel });
+                f.AcceptButton = ok; f.CancelButton = cancel;
+                return f.ShowDialog(owner) == DialogResult.OK ? box.Text.Trim() : null;
+            }
+        }
+
+        void SaveToTheme()
+        {
+            var e = SelectedEntry;
+            if (_cur == null || e == null || e.None) return;
+            StoreScreen();
+            try
+            {
+                if (e.Slot >= 0 && e.Theme == null)
+                {
+                    string name = Prompt(this, "Save into slot", $"Name for slot {e.Slot + 1}:", "My theme");
+                    if (string.IsNullOrEmpty(name)) return;
+                    ApplyAndSelect(Themes.SaveSlot(e.Slot, name, _cur));
+                    return;
+                }
+                if (e.Theme.IsBuiltIn &&
+                    MessageBox.Show(this, $"Save this screen's look into the built-in theme \"{e.Theme.Name}\"?\n\n" +
+                                          "\"Restore default\" brings back the original at any time.",
+                                    AppInfo.Name, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                ApplyAndSelect(Themes.SaveInto(e.Theme, _cur));
+            }
+            catch (Exception ex) { MessageBox.Show(this, "Could not save the theme: " + ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        void RestoreTheme()
+        {
+            var e = SelectedEntry;
+            if (e?.Theme == null) return;
+            if (e.Theme.IsBuiltIn && e.Theme.IsModified)
+            {
+                if (MessageBox.Show(this, $"Forget your changes to \"{e.Theme.Name}\" and go back to the original?", AppInfo.Name,
+                                    MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                ApplyAndSelect(Themes.RestoreBuiltIn(e.Theme.Name));
+            }
+            else ApplyAndSelect(e.Theme); // undo unsaved edits on this screen
+        }
+
+        void RenameTheme()
+        {
+            var e = SelectedEntry;
+            if (e?.Theme == null || e.Slot < 0) return;
+            string name = Prompt(this, "Rename theme", $"New name for slot {e.Slot + 1}:", e.Theme.Name);
+            if (string.IsNullOrEmpty(name) || name == e.Theme.Name) return;
+            if (Themes.NameTaken(name, e.Slot))
+            {
+                MessageBox.Show(this, $"\"{name}\" is already used by another theme.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            string old = e.Theme.Name;
+            try { Themes.RenameSlot(e.Slot, name); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, AppInfo.Name); return; }
+            RenameScreensTheme(old, name);
+            FillThemes(null, e.Slot);
+            RefreshList();
+        }
+
+        void ClearTheme()
+        {
+            var e = SelectedEntry;
+            if (e?.Theme == null || e.Slot < 0) return;
+            if (MessageBox.Show(this, $"Empty slot {e.Slot + 1} (\"{e.Theme.Name}\")? Screens keep their current colours.", AppInfo.Name,
+                                MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            RenameScreensTheme(e.Theme.Name, "");
+            Themes.ClearSlot(e.Slot);
+            FillThemes(null, e.Slot);
+        }
+
+        void ImportTheme()
+        {
+            using (var dlg = new OpenFileDialog { Filter = $"{AppInfo.Name} theme (*{Themes.Extension};*.fdtheme)|*{Themes.Extension};*.fdtheme|All files|*.*", Multiselect = true })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                Theme last = null;
+                var e = SelectedEntry;
+                foreach (var f in dlg.FileNames)
+                {
+                    // Into the selected empty slot first, then the first free one.
+                    int slot = e != null && e.Slot >= 0 && Themes.Slots[e.Slot] == null && last == null ? e.Slot : Array.IndexOf(Themes.Slots, null);
+                    if (slot < 0)
+                    {
+                        MessageBox.Show(this, $"All {Themes.SlotCount} slots are full. Clear a slot first.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        break;
+                    }
+                    try { last = Themes.ImportIntoSlot(slot, f); }
+                    catch (Exception ex) { MessageBox.Show(this, $"{Path.GetFileName(f)}: {ex.Message}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                }
+                if (last != null) ApplyAndSelect(last);
+            }
+        }
+
+        void ExportTheme()
+        {
+            if (_cur == null) return;
+            StoreScreen();
+            string name = string.IsNullOrEmpty(_cur.Theme) ? "My theme" : _cur.Theme;
+            using (var dlg = new SaveFileDialog { Filter = $"{AppInfo.Name} theme (*{Themes.Extension})|*{Themes.Extension}", FileName = Themes.SafeFileName(name) })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try { Themes.SaveFile(Themes.FromScreen(name, _cur), dlg.FileName); }
+                catch (Exception ex) { MessageBox.Show(this, "Could not export: " + ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            }
+        }
+
+        void CopyLookToAll()
+        {
+            if (_cur == null) return;
+            StoreScreen();
+            int n = 0;
+            foreach (var sc in _settings.Screens.Where(x => !ReferenceEquals(x, _cur))) { sc.CopyLookFrom(_cur); n++; }
+            MessageBox.Show(this, $"Copied the colours, ring style and brightness of this screen to {n} other screen(s).\n" +
+                                  "What each screen shows (sensors, titles, ranges, picture) and its rotation were not changed.\n\n" +
+                                  "Click \"Save & apply\" to send it to the screens.",
+                            AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        void RefreshList()
+        {
+            int sel = _list.SelectedIndex;
+            _list.Items.Clear();
+            for (int i = 0; i < _settings.Screens.Count; i++)
+            {
+                var sc = _settings.Screens[i];
+                _list.Items.Add(string.IsNullOrWhiteSpace(sc.Position) ? $"Screen {i + 1}" : sc.Position);
+            }
+            if (sel >= 0 && sel < _list.Items.Count) _list.SelectedIndex = sel;
+            _list.Invalidate();
+        }
+
+        static string SensorKey(string text)
+        {
+            text = (text ?? "").Trim();
+            int i = text.IndexOf("   (", StringComparison.Ordinal);
+            return i > 0 ? text.Substring(0, i).Trim() : text;
+        }
+
+        string SensorDisplay(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "";
+            return _sensorItems.FirstOrDefault(x => SensorKey(x) == key) ?? key;
+        }
+
+        static decimal Clip(NumericUpDown n, int v) => Math.Max(n.Minimum, Math.Min(n.Maximum, v));
+
+        static decimal Clamp(NumericUpDown n, double v) => Math.Max(n.Minimum, Math.Min(n.Maximum, (decimal)v));
+
+        void LoadScreen()
+        {
+            if (_list.SelectedIndex < 0) return;
+            _loading = true;
+            _cur = _settings.Screens[_list.SelectedIndex];
+            _serial.Items.Clear();
+            foreach (var s in _connected.Concat(new[] { _cur.Serial }).Where(s => !string.IsNullOrEmpty(s)).Distinct()) _serial.Items.Add(s);
+            _serial.SelectedItem = _cur.Serial;
+            _mode.SelectedItem = _cur.Mode.ToString();
+            _sensor.Text = SensorDisplay(_cur.Sensor);
+            _label.Text = _cur.Label; _unit.Text = _cur.Unit; _dec.Value = _cur.Decimals;
+            _min.Value = Clamp(_min, _cur.Min); _max.Value = Clamp(_max, _cur.Max);
+            _warn.Value = Clamp(_warn, _cur.Warn); _crit.Value = Clamp(_crit, _cur.Crit);
+            _sensor2.Text = SensorDisplay(_cur.Sensor2);
+            _label2.Text = _cur.Label2; _unit2.Text = _cur.Unit2; _dec2.Value = _cur.Decimals2;
+            _sensor3.Text = SensorDisplay(_cur.Sensor3);
+            _label3.Text = _cur.Label3; _unit3.Text = _cur.Unit3; _dec3.Value = _cur.Decimals3;
+            _sensor4.Text = SensorDisplay(_cur.Sensor4);
+            _label4.Text = _cur.Label4; _unit4.Text = _cur.Unit4; _dec4.Value = _cur.Decimals4;
+            _lineScale.Value = Math.Max(50, Math.Min(150, _cur.LineScale));
+            _titleSize.Value = Clip(_titleSize, _cur.TitleSize); _valueSize.Value = Clip(_valueSize, _cur.ValueSize);
+            _unitSize.Value = Clip(_unitSize, _cur.UnitSize); _numSize.Value = Clip(_numSize, _cur.NumbersSize);
+            _titleShift.Value = Clip(_titleShift, _cur.TitleShift); _valueShift.Value = Clip(_valueShift, _cur.ValueShift);
+            _linesShift.Value = Clip(_linesShift, _cur.LinesShift);
+            _position.Text = _cur.Position;
+            _showTitle.Checked = _cur.ShowTitle;
+            _cAccent.BackColor = _cur.Accent; _cWarn.BackColor = _cur.WarnColor; _cCrit.BackColor = _cur.CritColor;
+            _cText.BackColor = _cur.Text; _cTrack.BackColor = _cur.Track;
+            _cBg1.BackColor = _cur.Bg1; _cBg2.BackColor = _cur.Bg2;
+            _thick.Value = (decimal)Math.Max(6, Math.Min(60, _cur.Thickness));
+            _glow.Checked = _cur.Glow; _rainbow.Checked = _cur.Rainbow;
+            _segments.Value = Math.Max(0, Math.Min(60, _cur.Segments)); _ticks.Checked = _cur.Ticks; _flat.Checked = _cur.FlatEnds;
+            SelectThemeEntry(_cur.Theme);
+            _image.Text = _cur.Image;
+            _dim.Value = _cur.BackgroundDim;
+            _rotate.SelectedIndex = ((_cur.Rotate % 360 + 360) % 360) / 90;
+            _bright.Value = _cur.Brightness;
+            _h24.Checked = _cur.Fixed24h;
+            _loading = false;
+            UpdateEnabled();
+            UpdatePreview();
+        }
+
+        void StoreScreen()
+        {
+            if (_cur == null) return;
+            if (_serial.SelectedItem is string serial) _cur.Serial = serial;
+            if (_mode.SelectedItem is string m && Enum.TryParse(m, out ScreenMode mode)) _cur.Mode = mode;
+            _cur.Sensor = SensorKey(_sensor.Text);
+            _cur.Label = _label.Text; _cur.Unit = _unit.Text; _cur.Decimals = (int)_dec.Value;
+            _cur.Min = (double)_min.Value; _cur.Max = (double)_max.Value;
+            _cur.Warn = (double)_warn.Value; _cur.Crit = (double)_crit.Value;
+            _cur.Sensor2 = SensorKey(_sensor2.Text);
+            _cur.Label2 = _label2.Text; _cur.Unit2 = _unit2.Text; _cur.Decimals2 = (int)_dec2.Value;
+            _cur.Sensor3 = SensorKey(_sensor3.Text);
+            _cur.Label3 = _label3.Text; _cur.Unit3 = _unit3.Text; _cur.Decimals3 = (int)_dec3.Value;
+            _cur.Sensor4 = SensorKey(_sensor4.Text);
+            _cur.Label4 = _label4.Text; _cur.Unit4 = _unit4.Text; _cur.Decimals4 = (int)_dec4.Value;
+            _cur.LineScale = (int)_lineScale.Value;
+            _cur.TitleSize = (int)_titleSize.Value; _cur.ValueSize = (int)_valueSize.Value; _cur.UnitSize = (int)_unitSize.Value;
+            _cur.NumbersSize = (int)_numSize.Value; _cur.TitleShift = (int)_titleShift.Value; _cur.ValueShift = (int)_valueShift.Value;
+            _cur.LinesShift = (int)_linesShift.Value;
+            _cur.Position = _position.Text.Trim();
+            _cur.ShowTitle = _showTitle.Checked;
+            _cur.Accent = _cAccent.BackColor; _cur.WarnColor = _cWarn.BackColor; _cur.CritColor = _cCrit.BackColor;
+            _cur.Text = _cText.BackColor; _cur.Track = _cTrack.BackColor;
+            _cur.Bg1 = _cBg1.BackColor; _cur.Bg2 = _cBg2.BackColor;
+            _cur.Thickness = (float)_thick.Value;
+            _cur.Glow = _glow.Checked; _cur.Rainbow = _rainbow.Checked;
+            _cur.Segments = (int)_segments.Value; _cur.Ticks = _ticks.Checked; _cur.FlatEnds = _flat.Checked;
+            _cur.Image = _image.Text.Trim();
+            _cur.BackgroundDim = _dim.Value;
+            if (_rotate.SelectedIndex >= 0) _cur.Rotate = _rotate.SelectedIndex * 90;
+            _cur.Brightness = _bright.Value;
+            _cur.Fixed24h = _h24.Checked;
+            UpdateEnabled();
+        }
+
+        void UpdateEnabled()
+        {
+            bool gauge = _cur?.Mode == ScreenMode.Gauge;
+            bool picture = _cur?.Mode == ScreenMode.Image || _cur?.Mode == ScreenMode.Gif;
+            foreach (var c in new Control[] { _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
+                c.Enabled = gauge;
+            _dim.Enabled = gauge || _cur?.Mode == ScreenMode.Clock;
+            _image.Enabled = gauge || picture || _cur?.Mode == ScreenMode.Clock;
+            _h24.Enabled = _cur?.Mode == ScreenMode.Clock;
+        }
+
+        Image CachedImage(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+            if (_imageCache.TryGetValue(path, out var img)) return img;
+            try
+            {
+                using (var ms = new MemoryStream(File.ReadAllBytes(path)))
+                using (var src = Image.FromStream(ms))
+                    img = new Bitmap(src); // first frame for GIFs
+            }
+            catch { img = null; }
+            _imageCache[path] = img;
+            return img;
+        }
+
+        void UpdatePreview()
+        {
+            if (_cur == null) return;
+            try
+            {
+                _sensors?.Update();
+                float? v = _sensors?.Value(_cur.Sensor), v2 = string.IsNullOrEmpty(_cur.Sensor2) ? null : _sensors?.Value(_cur.Sensor2),
+                       v3 = string.IsNullOrEmpty(_cur.Sensor3) ? null : _sensors?.Value(_cur.Sensor3),
+                       v4 = string.IsNullOrEmpty(_cur.Sensor4) ? null : _sensors?.Value(_cur.Sensor4);
+                byte[] jpeg;
+                var img = CachedImage(_cur.Image);
+                switch (_cur.Mode)
+                {
+                    case ScreenMode.Gauge: jpeg = Renderer.Gauge(_cur, v, new[] { v2, v3, v4 }, img, 90); break;
+                    case ScreenMode.Clock: jpeg = Renderer.Clock(_cur, img, 90); break;
+                    case ScreenMode.Image:
+                    case ScreenMode.Gif: jpeg = img != null ? Renderer.Picture(img, _cur.Rotate, 90) : Renderer.BlackJpeg(); break;
+                    case ScreenMode.Test: jpeg = Renderer.Test(_cur, _list.SelectedIndex, 90); break;
+                    default: jpeg = Renderer.BlackJpeg(); break;
+                }
+                var old = _preview.Image;
+                using (var ms = new MemoryStream(jpeg)) _preview.Image = new Bitmap(Image.FromStream(ms));
+                old?.Dispose();
+                _reading.Text = _cur.Mode == ScreenMode.Gauge && _sensors != null
+                    ? $"Sensor: {_sensors.Describe(_cur.Sensor)}" + (string.IsNullOrEmpty(_cur.Sensor2) ? "" : $"\nSecond: {_sensors.Describe(_cur.Sensor2)}")
+                      + (string.IsNullOrEmpty(_cur.Sensor3) ? "" : $"\nThird: {_sensors.Describe(_cur.Sensor3)}")
+                      + (string.IsNullOrEmpty(_cur.Sensor4) ? "" : $"\nFourth: {_sensors.Describe(_cur.Sensor4)}")
+                    : (_cur.Mode == ScreenMode.Gif ? "Preview shows the first GIF frame." : "");
+            }
+            catch (Exception e) { _reading.Text = "Preview failed: " + e.Message; }
+        }
+
+        void BrowseImage()
+        {
+            using (var dlg = new OpenFileDialog { Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All files|*.*" })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                _image.Text = dlg.FileName;
+                if (dlg.FileName.EndsWith(".gif", StringComparison.OrdinalIgnoreCase) && _cur.Mode != ScreenMode.Gauge)
+                    _mode.SelectedItem = ScreenMode.Gif.ToString();
+                else if (_cur.Mode != ScreenMode.Gauge && _cur.Mode != ScreenMode.Clock)
+                    _mode.SelectedItem = ScreenMode.Image.ToString();
+            }
+        }
+
+        void Save()
+        {
+            StoreScreen();
+            _settings.UpdateMs = (int)_update.Value;
+            _settings.JpegQuality = (int)_quality.Value;
+            _settings.Source = _source.SelectedIndex == 1 ? SensorSource.HwInfo : _source.SelectedIndex == 2 ? SensorSource.Lhm : SensorSource.Auto;
+            var dup = _settings.Screens.Where(s => !string.IsNullOrEmpty(s.Serial)).GroupBy(s => s.Serial).FirstOrDefault(g => g.Count() > 1);
+            if (dup != null)
+            {
+                MessageBox.Show(this, $"Two screens use serial {dup.Key}. Give each screen its own serial.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            try
+            {
+                _settings.Save();
+                RefreshList();
+                Log.Info("Settings saved from the settings window");
+                _applied?.Invoke(); // push to the screens right away
+            }
+            catch (Exception e)
+            {
+                MessageBox.Show(this, "Could not save: " + e.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+}

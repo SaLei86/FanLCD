@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Version>1.0.0</Version>
+    <Authors>FanLCD contributors (AI-assisted)</Authors>
+    <Copyright>MIT License. LCD protocol based on lian-li-linux (MIT).</Copyright>
+    <!-- Build on Linux/mono reference assemblies; on Windows the normal .NET Framework 4.8 pack is used. -->
+    <FrameworkPathOverride Condition="'$(OS)' != 'Windows_NT' And Exists('/usr/lib/mono/4.8-api')">/usr/lib/mono/4.8-api</FrameworkPathOverride>
+    <AutomaticallyUseReferenceAssemblyPackages Condition="'$(OS)' != 'Windows_NT'">false</AutomaticallyUseReferenceAssemblyPackages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+</Project>

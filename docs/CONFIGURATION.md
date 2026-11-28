@@ -1,0 +1,76 @@
+# Settings file reference
+
+Everything in the settings window is stored in `C:\ProgramData\FanLCD\FanLCD.ini`. You normally don't need to edit it,
+but hand edits are fine: FanLCD notices the change and applies it within a few seconds (or use tray → **Reload settings**).
+Lines starting with `#` are comments. Colours are `#RRGGBB`.
+
+## `[general]`
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `update_ms` | `1000` | How often gauges are redrawn (250–10000 ms). |
+| `jpeg_quality` | `90` | Picture quality sent to the screens (50–100). |
+| `sensor_source` | `auto` | `auto` (HWiNFO when running, else built-in), `hwinfo`, or `lhm` (built-in only). |
+| `gpu` | *(empty)* | Part of the GPU name to prefer when there are several (e.g. `9070`). |
+| `motherboard_sensors` | `false` | Built-in library: also read motherboard sensors (needs the PawnIO driver). |
+| `debug_log` | `false` | Write detailed information to `FanLCD.log`. |
+
+## `[screen1]`, `[screen2]`, …
+
+One section per screen.
+
+| Key | Meaning |
+| --- | --- |
+| `serial` | Screen serial number (shown by **Identify screens**). |
+| `position` | Your name for the screen, e.g. `Top fan`. |
+| `mode` | `gauge`, `clock`, `image`, `gif`, `test` or `off`. |
+| `rotate` | `0`, `90`, `180` or `270` (clockwise). |
+| `brightness` | 0–100 %. |
+| `theme` | Theme name; the theme is applied first and the keys below override it. |
+
+**Gauge content**
+
+| Key | Meaning |
+| --- | --- |
+| `sensor` | Main reading: an alias (`cpu.temp`, `gpu.load`, `psu.power` …), `hwinfo:<sensor>\|<label>`, or a built-in `/…` identifier. |
+| `label`, `unit`, `decimals` | Title above the value, unit after it, decimals (0–2). |
+| `show_title` | `false` hides the title; the value moves up and grows. |
+| `min`, `max` | Ring range. |
+| `warn`, `crit` | From these values the ring fades to the warn / critical colour. |
+| `sensor2` … `sensor4`, `label2` …, `unit2` …, `decimals2` … | Up to three extra lines under the value. |
+
+**Look**
+
+| Key | Meaning |
+| --- | --- |
+| `color`, `warn_color`, `crit_color` | Ring colours (normal / warning / critical). |
+| `text_color`, `track_color` | Text colour, colour of the unfilled ring. |
+| `bg_color`, `bg_color2` | Background gradient: centre and edge. |
+| `thickness` | Ring width in pixels (6–60). |
+| `glow`, `rainbow` | Glow behind the ring; rainbow-coloured ring. |
+| `segments` | `0` = smooth ring, otherwise number of blocks (e.g. 30). |
+| `ticks` | Scale marks inside the ring plus min/max numbers. |
+| `flat_ends` | Square ring ends instead of round ones. |
+
+**Layout** (sizes in %, 100 = automatic; shifts in pixels, positive = down)
+
+| Key | Range |
+| --- | --- |
+| `title_size`, `value_size`, `unit_size`, `numbers_size` | 50–200 |
+| `line_size` | 50–150 (extra lines) |
+| `title_shift`, `value_shift`, `lines_shift` | −80 … 80 |
+
+**Pictures and clock**
+
+| Key | Meaning |
+| --- | --- |
+| `image` | Path to a PNG/JPG (image mode, or behind a gauge) or a GIF (gif mode). |
+| `background_dim` | Darkens a picture behind a gauge (0–100 %). |
+| `clock_24h` | 24-hour clock. |
+
+## Theme files (`.fanlcdtheme`)
+
+Your themes are in `C:\ProgramData\FanLCD\themes\`: `slot1.fanlcdtheme` … `slot8.fanlcdtheme`, and
+`builtin-<name>.fanlcdtheme` for your saved changes to a built-in theme. A theme file holds `name` plus any of the look
+and layout keys above (`accent`, `warn`, `crit`, `text`, `track`, `bg1`, `bg2`, `thickness`, `glow`, `rainbow`,
+`segments`, `ticks`, `flat_ends`, `title_size` … `lines_shift`).
