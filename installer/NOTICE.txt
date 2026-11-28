@@ -25,8 +25,9 @@ this setup and must be installed separately if you want them:
 
 * FanLCD runs with administrator rights (needed for the USB screens and CPU sensors).
 
-* L-Connect and ALL Lian Li services must be closed: they hold the fan screens. FanLCD checks this
-  at every start and offers to close them.
+* L-Connect and ALL Lian Li services must be closed: they hold the fan screens. Closing the
+  L-Connect window is not enough; its services must be stopped too. FanLCD checks this at every
+  start and offers to do it.
 
 * FanLCD collects no data and sends nothing over the internet.
 

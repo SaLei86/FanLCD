@@ -33,7 +33,8 @@
 
 > [!CAUTION]
 > **L-Connect and all Lian Li services must be closed.** L-Connect 3 and its background services hold the fan screens;
-> FanLCD can't use them at the same time. FanLCD checks this at every start and offers to close them for you.
+> FanLCD can't use them at the same time. **Closing the L-Connect window is not enough**: stop its services too (watcher first).
+> FanLCD checks this at every start and offers to do it for you. See [Quick start](#quick-start) step 1.
 
 ---
 
@@ -64,10 +65,14 @@
 ## Quick start
 
 1. **Close L-Connect and stop it from starting with Windows.** Otherwise it comes back after every reboot and fights FanLCD for the screens.
-   * Exit L-Connect (tray icon → Exit) and turn off its own *start with Windows* option if your version has one.
-   * Disable **L-Connect** in Task Manager (`Ctrl+Shift+Esc`) → **Startup apps**.
-   * Set its services to *Manual*: FanLCD offers this when it starts (**Close them now** → tick *Also stop the services from starting with Windows*).
-     Or do it yourself in the Windows **Services** app (`services.msc`): *L-Connect-Service-Watcher* first, then *L-Connect-Service* → Startup type *Manual* → Stop.
+   * **Just closing the L-Connect window or tray icon is not enough.** Its two background services keep running and can
+     restart it. Stop the services first, then close the app:
+     * **Easiest:** let FanLCD do it. At start it shows the Lian Li check → **Close them now** (tick *Also stop the services
+       from starting with Windows*). It stops the services in the right order, then closes L-Connect.
+     * **By hand:** in the Windows **Services** app (`services.msc`) stop *L-Connect-Service-Watcher* first, then *L-Connect-Service*,
+       and set both to Startup type *Manual*. Then exit L-Connect (tray icon → Exit).
+   * Turn off autostart: disable **L-Connect** in Task Manager (`Ctrl+Shift+Esc`) → **Startup apps**, and its own
+     *start with Windows* option if your version has one.
    * **Keep L-Connect installed, just don't let it start on its own** (recommended rather than uninstalling). That way it's still there
      for pairing fans or firmware updates: start it by hand when needed, then close it again.
      (On the tested PC, L-Connect never offered a fan firmware update by itself; the fans had to be updated manually.)
@@ -114,7 +119,7 @@ without L-Connect running. It covers wireless fans (TL / SL / SL-INF / CL Wirele
    * **standard**: OpenRGB, SignalRGB or another tool controls the lighting.
 2. Install it with FanControl's *Install plugin* button (or copy it into FanControl's `Plugins` folder) and restart FanControl.
    It needs a recent FanControl; check the plugin's README for the minimum version and the supported devices.
-3. Close L-Connect while FanControl and the plugin run.
+3. Stop L-Connect's services and close L-Connect while FanControl and the plugin run (see [Quick start](#quick-start) step 1).
 
 For older wired UNI hubs there is also [FanControl.LianLi by EightB1ts](https://github.com/EightB1ts/FanControl.LianLi).
 
@@ -346,6 +351,7 @@ position works: front, top radiator, bottom, side, or mixed.
   **Close them now**: it stops the services (watcher services first, so they can't restart the others), closes the programs, and
   optionally sets the services to *Manual* so they don't start with Windows (undo in the Windows *Services* app). Nothing changes
   unless you click. Run it any time from the tray menu → **Check for Lian Li software…**.
+* **Closing L-Connect alone is not enough**: its services keep running. Stop the services (watcher first), then close the app.
 * **L-Connect may start itself again** after a reboot (autostart, and a watcher service that restarts its main service).
   Turn off its autostart (L-Connect's own setting and Task Manager → *Startup apps*) and set both services to *Manual*
   (FanLCD can do this for you); see [Quick start](#quick-start) step 1.
