@@ -65,23 +65,53 @@
 
 ## Download and install
 
-1. Download **`FanLCD.exe`** from the latest [release](../../releases/latest).
-2. **Close L-Connect completely**, including its background service, because it holds the screens. See
-   [Running next to FanControl and L-Connect](#running-next-to-fancontrol-and-l-connect).
-3. Run `FanLCD.exe`.
-   * Windows SmartScreen may warn about an unknown publisher, because the exe isn't code-signed. Click **More info → Run anyway**,
-     but only if you downloaded it from this repository.
-   * Accept the administrator prompt.
-4. Choose **Install**. FanLCD:
+### Before you start
+
+* **Close L-Connect completely**, including its background service, because it holds the screens. See
+  [Running next to FanControl and L-Connect](#running-next-to-fancontrol-and-l-connect).
+* Windows 10 or 11, 64-bit. .NET Framework 4.8 is already part of Windows.
+
+### Step by step
+
+1. Download **`FanLCD.exe`** (and, optionally, `FanLCD.exe.sha256`) from the latest [release](../../releases/latest).
+   If you got it as a `.zip`, **extract `FanLCD.exe` first**. Don't start it from inside the zip or 7-Zip,
+   because that runs it from a temporary folder that gets deleted.
+2. *(Optional)* **Check that the file is genuine.** Compare its checksum with the one in `FanLCD.exe.sha256` on the release page:
+   ```powershell
+   Get-FileHash .\FanLCD.exe -Algorithm SHA256
+   ```
+3. **Run `FanLCD.exe`.**
+   * Windows shows **"Windows protected your PC"** (SmartScreen), because the exe is new and not code-signed.
+     Click **More info → Run anyway**, but only for a file from this repository's Releases page.
+   * Accept the **administrator** prompt. CPU sensors and the USB screens need it.
+4. Choose **Install** in the FanLCD window. FanLCD then:
    * copies itself to `C:\Program Files\FanLCD\`,
    * adds a Start menu entry and an entry in *Settings → Apps*,
    * creates a scheduled task that starts it at logon with administrator rights, 20 s after login, with no prompt each time,
-   * starts, and opens the settings window.
+   * starts, and opens the settings window ([First setup](#first-setup)).
+5. FanLCD lives in the **tray** (next to the clock; check the hidden-icons arrow). Double-click the icon for the settings,
+   right-click for the menu.
 
-   **Run without installing** keeps FanLCD where it is (portable mode; no autostart unless you tick *Start with Windows* in the tray menu).
-5. FanLCD lives in the **tray** (next to the clock). Double-click the icon to open the settings, right-click for the menu.
+After installing you can delete the downloaded `FanLCD.exe`.
 
-**Updating:** download the new `FanLCD.exe`, run it, and choose **Update**. Your settings and themes are kept.
+### Try it first, without installing
+
+Choose **Run without installing** in step 4 to test FanLCD before committing to it:
+
+* FanLCD runs from the folder the exe is in. Put it in a normal folder, e.g. `Downloads` or `C:\Tools\FanLCD`, not a temporary one.
+* Nothing is added to Program Files, the Start menu, *Apps* or autostart. It only runs until you choose **Exit** in the tray menu or log off.
+* A small file `portable.txt` is created next to the exe so you aren't asked again. Delete it to get the install choice back.
+* Settings still go to `C:\ProgramData\FanLCD\`, so they carry over if you install later.
+* To install after testing: exit FanLCD from the tray, delete `portable.txt`, run the exe again and choose **Install**.
+* To remove a test run: exit FanLCD from the tray, then delete the exe, `portable.txt` and, if you like, `C:\ProgramData\FanLCD\`.
+
+For a quick hardware check, open the settings, set a screen's **Mode** to **Test**, or use **Identify screens**: every
+screen should show its number and an arrow within a few seconds.
+
+### Updating
+
+You don't need to exit FanLCD first: download the new `FanLCD.exe`, run it, and choose **Update**. The running copy is closed, replaced and
+started again; your settings and themes are kept.
 
 Settings, themes and the log are kept in `C:\ProgramData\FanLCD\`.
 
