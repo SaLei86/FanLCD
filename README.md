@@ -74,6 +74,16 @@ Three TL Wireless LCD fans on the tested PC, running FanLCD with FanControl (Lia
 | Middle | GPU temperature (`gpu.temp`) with GPU load |
 | Bottom | Total PSU output power from the Corsair AX1200i (`psu.power`, via HWiNFO), title hidden, with three extra lines: CPU power, GPU power and PSU efficiency (`hwinfo:Corsair AX1200i\|PSU Efficiency`) |
 
+> [!NOTE]
+> **The bottom screen depends on this PC's power supply.** Total power, PSU efficiency and the other PSU readings come from
+> the **Corsair AX1200i**, a PSU with a USB monitoring link that HWiNFO can read. Most power supplies have no such link and
+> report **nothing** to the PC, so those readings won't exist on your system. Readings like these need a "smart" PSU that
+> HWiNFO supports (for example Corsair AXi / HXi / some RMi models, or other brands' digital PSUs with a USB link) and that
+> no other program is holding (see the [Corsair PSU note](#hwinfo-sensors-recommended)).
+>
+> Without such a PSU you can still show **CPU power** (`cpu.power`) and **GPU power** (`gpu.power`). Their sum is a useful
+> estimate of system load, but not the wall or PSU power.
+
 ## Contents
 
 * [FanLCD works together with FanControl and HWiNFO](#fanlcd-works-together-with-fancontrol-and-hwinfo)
@@ -296,7 +306,7 @@ in any position works: front intake, top radiator, bottom, side, or mixed.
 | `gpu.load`, `gpu.power`, `gpu.clock`, `gpu.fan`, `gpu.vram` | GPU load, power, clock, fan speed, VRAM used (GB) |
 | `ram.load`, `ram.used` | Memory load (%), memory used (GB) |
 | `mb.vrm` | Motherboard VRM / MOS temperature |
-| `psu.power`, `psu.in` | PSU output and input power. **HWiNFO only**: needs a PSU HWiNFO can read (e.g. Corsair AXi/HXi), and no other program (FanControl PSU sensors, iCUE) holding it. |
+| `psu.power`, `psu.in` | PSU output and input power. **Only with a PSU that has a USB monitoring link** that HWiNFO supports (e.g. Corsair AXi/HXi); most PSUs don't report anything. **HWiNFO only**, and no other program (FanControl PSU sensors, iCUE) may be holding it. |
 
 Anything else: pick an `hwinfo:…` entry or a built-in `/…` identifier from the list, or use **List sensors…** in the tray menu,
 which writes every sensor with its exact name to `C:\ProgramData\FanLCD\sensors.txt`.
