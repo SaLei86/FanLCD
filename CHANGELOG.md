@@ -9,5 +9,6 @@ First public version.
 * Up to three extra lines per gauge with automatic layout; per-element sizes and positions; optional title.
 * 11 built-in themes, 8 custom slots, save/restore/rename/import/export; ring styles (blocks, scale marks, flat ends).
 * Screen position names and rotation; Identify screens.
-* Single-file FanLCD.exe with installer, Start menu entry, Apps entry, autostart task and uninstaller; portable mode.
+* Single-file FanLCD.exe with installer (options: Start menu shortcut, desktop shortcut, start with Windows, run after setup), Apps entry and uninstaller; portable mode.
+* Detects L-Connect and Lian Li services at start and offers to close them (and stop them starting with Windows).
 * Modern settings window (light/dark following Windows) with live round preview.

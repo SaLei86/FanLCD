@@ -59,7 +59,8 @@
 * **Every element can be resized and moved**: title, value, unit, extra lines and min/max numbers. The title can be hidden to make the value bigger.
 * **Any number of screens, any mounting**: each screen gets a position name and a rotation (0/90/180/270°). **Identify screens** shows an arrow on every screen so you can tell which is which.
 * **Other modes**: clock, picture, animated GIF, test pattern, off.
-* **One file.** FanLCD.exe installs itself to Program Files, adds a Start menu entry and starts with Windows. It can also run portable.
+* **One file.** FanLCD.exe installs itself to Program Files with optional Start menu and desktop shortcuts and starts with Windows. It can also run portable.
+* **Finds L-Connect and Lian Li services** that would block the screens and offers to close them.
 * **Live preview**: the settings window shows exactly what the screen will show.
 * Light/dark settings window that follows your Windows theme.
 
@@ -81,18 +82,60 @@
    Get-FileHash .\FanLCD.exe -Algorithm SHA256
    ```
 3. **Run `FanLCD.exe`.**
-   * Windows shows **"Windows protected your PC"** (SmartScreen), because the exe is new and not code-signed.
-     Click **More info → Run anyway**, but only for a file from this repository's Releases page.
+   * Windows shows **"Windows protected your PC"**. This is expected; see
+     [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen) for the reason and what to click.
    * Accept the **administrator** prompt. CPU sensors and the USB screens need it.
-4. Choose **Install** in the FanLCD window. FanLCD then:
-   * copies itself to `C:\Program Files\FanLCD\`,
-   * adds a Start menu entry and an entry in *Settings → Apps*,
-   * creates a scheduled task that starts it at logon with administrator rights, 20 s after login, with no prompt each time,
-   * starts, and opens the settings window ([First setup](#first-setup)).
+4. In the FanLCD setup window, choose your **options**, then click **Install**:
+
+   | Option | Default | What it does |
+   | --- | --- | --- |
+   | Start menu shortcut | on | Adds *FanLCD* to the Start menu. |
+   | Desktop shortcut | off | Adds a *FanLCD* icon to the desktop. |
+   | Start with Windows | on | Scheduled task that starts FanLCD at logon with administrator rights, 20 s after login, without a prompt each time. Recommended: the screens only update while FanLCD runs. |
+   | Run FanLCD when setup finishes | on | Starts FanLCD straight away and opens the settings window ([First setup](#first-setup)). |
+
+   FanLCD is copied to `C:\Program Files\FanLCD\` and gets an entry in *Settings → Apps* for uninstalling.
+   Run the setup again (download and run `FanLCD.exe`) to change these options later.
 5. FanLCD lives in the **tray** (next to the clock; check the hidden-icons arrow). Double-click the icon for the settings,
    right-click for the menu.
 
 After installing you can delete the downloaded `FanLCD.exe`.
+
+### Why Windows warns about FanLCD (SmartScreen)
+
+When you run `FanLCD.exe` for the first time, Windows shows a blue or red box: **"Windows protected your PC — Microsoft
+Defender SmartScreen prevented an unrecognized app from starting."**
+
+**Why it happens:** SmartScreen trusts programs that are either **code-signed** with a paid certificate that identifies
+the publisher, or **downloaded by many people** for a while. FanLCD is a free hobby project: it is not code-signed, and
+a new version hasn't built up that reputation yet. The warning says *Windows doesn't know this program*. It does **not**
+mean a virus was found; if Microsoft Defender had found something, it would say so and quarantine the file.
+
+**What to check before you run it:**
+* You downloaded it from this repository's [Releases](../../releases) page, not from somewhere else.
+* *(Optional)* The SHA256 checksum matches `FanLCD.exe.sha256` on the release page (see step 2 above).
+* The source code is all here. Every release is built by GitHub Actions from this code; the build log is public
+  under [Actions](../../actions).
+
+**How to run it anyway:**
+1. In the warning box, click **More info** (the small link under the text).
+2. A **Run anyway** button appears at the bottom. Click it.
+3. Accept the administrator prompt.
+
+You only need to do this once. After installing, FanLCD starts from Program Files and the startup task without the warning.
+
+**Alternative, before running:** right-click `FanLCD.exe` → **Properties** → on the *General* tab tick **Unblock**
+(at the bottom, next to *Security*) → **OK**. For a `.zip`, unblock the zip *before* extracting it.
+
+**If there is no "Run anyway" button:**
+* **Smart App Control** (Windows 11, *Windows Security → App & browser control → Smart App Control*) blocks unsigned apps
+  completely when it is **On**, and Microsoft offers no per-app exception. You'd have to switch Smart App Control off, which
+  lowers your PC's protection; whether that's worth it is your decision. Reading Microsoft's
+  [Smart App Control FAQ](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) first is a good idea.
+* On a **work or school PC**, your administrator decides which apps may run.
+
+The real fix is code signing. The project may apply for free open-source signing (e.g. SignPath) once it is public;
+until then, the warning will appear for every new version.
 
 ### Try it first, without installing
 
@@ -213,6 +256,10 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 
 ## Running next to FanControl and L-Connect
 
+* **FanLCD checks for Lian Li software at every start.** If L-Connect or a Lian Li service is running, a window lists what was
+  found and offers **Close them now**: it stops the services and closes the programs. Optionally it also sets the services
+  to *Manual* so they don't start with Windows (undo in the Windows *Services* app). Nothing is changed unless you click it.
+  You can choose **Don't warn me again**, and run the check any time from the tray menu → **Check for Lian Li software…**.
 * **L-Connect 3 must not run** while FanLCD drives the screens. Both talk to the same USB device, and whichever opens it first wins.
   Quit L-Connect from its tray icon **and** stop or disable its background service (Windows *Services* app, look for the
   Lian Li / L-Connect service), or uninstall it. If FanLCD shows "No LCD screens found. Is L-Connect still running?", this is the reason.
@@ -227,7 +274,8 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 
 | Problem | What to try |
 | --- | --- |
-| "No LCD screens found" | L-Connect or its service is still running; quit and stop both. Check the fans' USB receiver/hub is connected. |
+| "Windows protected your PC" | Expected for a new, unsigned app; see [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen). |
+| "No LCD screens found" | L-Connect or its service is still running: tray menu → **Check for Lian Li software…** → **Close them now**. Check the fans' USB receiver/hub is connected. |
 | Screens show nothing new / a stale picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
 | A value shows `--` | The sensor wasn't found. Check its name (tray → **List sensors…**); for `hwinfo:` sensors check the HWiNFO status. |
 | Values update slowly | Lower *Update every (ms)* in the bottom bar and HWiNFO's *Polling Period*. |
@@ -237,7 +285,7 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 ## Uninstall
 
 Tray menu → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This removes the program, the
-Start menu entry and the startup task. You can choose to keep or delete your settings in `C:\ProgramData\FanLCD\`.
+Start menu and desktop shortcuts and the startup task. You can choose to keep or delete your settings in `C:\ProgramData\FanLCD\`.
 
 ## Tested hardware
 

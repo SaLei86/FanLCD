@@ -73,6 +73,19 @@ namespace FanLCD
         public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), AppInfo.Name);
         public static string InstalledExe => Path.Combine(InstallDir, "FanLCD.exe");
         static string ShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), AppInfo.Name + ".lnk");
+        static string DesktopShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), AppInfo.Name + ".lnk");
+
+        public sealed class Options
+        {
+            public bool StartMenu = true, Desktop = false, Autostart = true, RunAfter = true;
+
+            /// <summary>Defaults: what an existing installation already has, otherwise Start menu + autostart.</summary>
+            public static Options Current() => !IsInstalled ? new Options() : new Options
+            {
+                StartMenu = File.Exists(ShortcutPath), Desktop = File.Exists(DesktopShortcutPath),
+                Autostart = Program.StartupInstalled(), RunAfter = true,
+            };
+        }
         static string PortableMarker => Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "portable.txt");
 
         public static bool IsInstalledCopy =>
@@ -99,7 +112,11 @@ namespace FanLCD
                 var r = f.ShowDialog();
                 if (r == DialogResult.Yes)
                 {
-                    if (Install()) StartInstalled();
+                    if (Install(f.Chosen) && f.Chosen.RunAfter) StartInstalled();
+                    else if (f.Chosen.RunAfter == false)
+                        MessageBox.Show("FanLCD is installed. Start it from the Start menu" + (f.Chosen.Desktop ? " or the desktop shortcut" : "") +
+                                        (f.Chosen.Autostart ? ", or it starts by itself next time you log in." : "."), AppInfo.Name,
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return false;
                 }
                 if (r == DialogResult.No)
@@ -132,8 +149,9 @@ namespace FanLCD
             }
         }
 
-        public static bool Install()
+        public static bool Install(Options o = null)
         {
+            o = o ?? Options.Current();
             try
             {
                 Log.Info($"Installing {AppInfo.Version} to {InstallDir}");
@@ -141,9 +159,11 @@ namespace FanLCD
                 Directory.CreateDirectory(InstallDir);
                 CopyWithRetry(Application.ExecutablePath, InstalledExe);
                 Deps.ExtractAll(InstallDir);
-                CreateShortcut();
+                if (o.StartMenu) CreateShortcut(ShortcutPath); else TryDelete(ShortcutPath);
+                if (o.Desktop) CreateShortcut(DesktopShortcutPath); else TryDelete(DesktopShortcutPath);
                 WriteUninstallEntry();
-                Program.InstallStartup(true, InstalledExe);
+                if (o.Autostart) Program.InstallStartup(true, InstalledExe);
+                else if (Program.StartupInstalled()) Program.InstallStartup(false);
                 Log.Info("Install done");
                 return true;
             }
@@ -164,13 +184,15 @@ namespace FanLCD
             }
         }
 
-        static void CreateShortcut()
+        static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }
+
+        static void CreateShortcut(string path)
         {
             try
             {
                 var t = Type.GetTypeFromProgID("WScript.Shell");
                 object shell = Activator.CreateInstance(t);
-                object lnk = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { ShortcutPath });
+                object lnk = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
                 var lt = lnk.GetType();
                 lt.InvokeMember("TargetPath", BindingFlags.SetProperty, null, lnk, new object[] { InstalledExe });
                 lt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, lnk, new object[] { InstallDir });
@@ -207,7 +229,8 @@ namespace FanLCD
                                                 AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
             StopRunning();
             Program.InstallStartup(false);
-            try { File.Delete(ShortcutPath); } catch { }
+            TryDelete(ShortcutPath);
+            TryDelete(DesktopShortcutPath);
             try { Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false); } catch { }
             string data = Log.DataDirectory;
             // The running exe can't delete itself: a short-lived cmd removes the folder once we've exited.
@@ -218,39 +241,65 @@ namespace FanLCD
         }
     }
 
-    /// <summary>First-run dialog: install, run without installing, or cancel.</summary>
+    /// <summary>First-run dialog: install (with options), run without installing, or cancel.</summary>
     internal sealed class InstallForm : Form
     {
+        public readonly Installer.Options Chosen;
+
         public InstallForm(string installedVersion)
         {
-            Text = AppInfo.Name + " " + AppInfo.Version;
+            var p = Palette.Current();
+            Chosen = Installer.Options.Current();
+            Text = AppInfo.Name + " " + AppInfo.Version + " setup";
             Icon = AppIcon.Get();
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(560, 300);
+            BackColor = p.Window; ForeColor = p.Text;
+            ClientSize = new Size(600, 470);
+            HandleCreated += (s, e) => Ui.TitleBar(this, p.Dark);
 
             bool update = installedVersion != null;
-            var pic = new PictureBox { Image = AppIcon.Get().ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Left = 20, Top = 20, Width = 48, Height = 48 };
-            var title = new Label { Text = update ? $"Update FanLCD {installedVersion} → {AppInfo.Version}" : "Install FanLCD", Font = new Font("Segoe UI", 14f, FontStyle.Bold), Left = 84, Top = 22, AutoSize = true };
+            var pic = new PictureBox { Image = new Icon(AppIcon.Get(), 48, 48).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Left = 24, Top = 22, Width = 48, Height = 48, Tag = "keep" };
+            var title = new Label { Text = update ? $"Update FanLCD {installedVersion} → {AppInfo.Version}" : "Install FanLCD " + AppInfo.Version, Font = new Font("Segoe UI Semibold", 15f), Left = 86, Top = 22, AutoSize = true };
+            var sub = new Label { Text = AppInfo.Tagline, Left = 88, Top = 56, AutoSize = true, Tag = "muted" };
             var text = new Label
             {
-                Left = 84, Top = 62, Width = 450, Height = 150,
-                Text = (update
-                        ? "The running FanLCD is closed, updated and started again. Your settings and themes are kept.\n\n"
-                        : "FanLCD will be installed to " + Installer.InstallDir + ", get a Start menu entry, and start " +
-                          "automatically when you log in. Uninstall it any time from the tray menu or Windows Settings → Apps.\n\n") +
-                       "FanLCD is an independent, AI-generated tool and is not affiliated with Lian Li. It talks to the fan " +
-                       "screens over USB using a reverse-engineered protocol. Use it at your own risk."
+                Left = 24, Top = 92, Width = 552, Height = 62,
+                Text = update
+                    ? "The running FanLCD is closed, updated and started again. Your settings and themes are kept."
+                    : "FanLCD is installed to " + Installer.InstallDir + ". Settings and themes are kept in C:\\ProgramData\\FanLCD. " +
+                      "Uninstall any time from the tray menu or Windows Settings → Apps."
             };
-            var install = new Button { Text = update ? "Update" : "Install", DialogResult = DialogResult.Yes, Width = 120, Height = 32, Left = 84, Top = 240 };
-            var portable = new Button { Text = "Run without installing", DialogResult = DialogResult.No, Width = 170, Height = 32, Left = 212, Top = 240 };
-            var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 100, Height = 32, Left = 390, Top = 240 };
-            Controls.AddRange(new Control[] { pic, title, text, install, portable, cancel });
+
+            var opts = new GroupBox { Text = "Options", Left = 24, Top = 158, Width = 552, Height = 140, ForeColor = p.Text };
+            var cStart = new CheckBox { Text = "Start menu shortcut", Left = 16, Top = 26, AutoSize = true, Checked = Chosen.StartMenu };
+            var cDesk = new CheckBox { Text = "Desktop shortcut", Left = 16, Top = 52, AutoSize = true, Checked = Chosen.Desktop };
+            var cAuto = new CheckBox { Text = "Start with Windows (recommended — FanLCD must run for the screens to update)", Left = 16, Top = 78, Width = 520, Checked = Chosen.Autostart };
+            var cRun = new CheckBox { Text = "Run FanLCD when setup finishes", Left = 16, Top = 104, AutoSize = true, Checked = true };
+            opts.Controls.AddRange(new Control[] { cStart, cDesk, cAuto, cRun });
+
+            var risk = new Label
+            {
+                Left = 24, Top = 308, Width = 552, Height = 70, Tag = "muted",
+                Text = "FanLCD is an independent, AI-generated tool and is not affiliated with Lian Li. It talks to the fan screens " +
+                       "over USB using a reverse-engineered protocol and has been tested on one PC only. Use it at your own risk."
+            };
+            var install = new PrimaryButton(update ? "Update" : "Install", p) { Left = 24, Top = 404 };
+            var portable = new Button { Text = "Run without installing", AutoSize = true, Left = 150, Top = 406, DialogResult = DialogResult.No };
+            var cancel = new Button { Text = "Cancel", AutoSize = true, Left = 330, Top = 406, DialogResult = DialogResult.Cancel };
+            install.Click += (s, e) =>
+            {
+                Chosen.StartMenu = cStart.Checked; Chosen.Desktop = cDesk.Checked; Chosen.Autostart = cAuto.Checked; Chosen.RunAfter = cRun.Checked;
+                DialogResult = DialogResult.Yes;
+            };
+            Controls.AddRange(new Control[] { pic, title, sub, text, opts, risk, install, portable, cancel });
             AcceptButton = install;
             CancelButton = cancel;
+            Ui.Style(this, p);
+            opts.ForeColor = p.Text;
         }
     }
 }

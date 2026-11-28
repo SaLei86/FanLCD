@@ -53,6 +53,8 @@ namespace FanLCD
                     return 0;
                 }
                 MigrateStartupTask();
+                // L-Connect / Lian Li services hold the screens: offer to close them before opening the screens.
+                try { LianLiCheck.CheckAtStart(); } catch (Exception e) { Log.Warn("Lian Li check: " + e.Message); }
                 Application.ThreadException += (s, e) => Log.Error("UI: " + e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Error("Unhandled: " + e.ExceptionObject);
                 using (var app = new TrayApp(cmd == "--list-sensors", firstRun))
@@ -189,7 +191,7 @@ namespace FanLCD
             if (_workers.Count == 0 || devices.Count != _workers.Count)
                 Log.Info($"==== {devices.Count} LCD(s) found: {string.Join(", ", devices.Select(d => d.serial))} ====");
             if (devices.Count == 0)
-                _icon.ShowBalloonTip(6000, AppInfo.Name, "No LCD screens found. Is L-Connect still running?", ToolTipIcon.Warning);
+                _icon.ShowBalloonTip(6000, AppInfo.Name, "No LCD screens found. If L-Connect is running, right-click the tray icon → Check for Lian Li software.", ToolTipIcon.Warning);
 
             foreach (var gone in _workers.Where(w => devices.All(d => d.serial != w.Serial)).ToList())
             {
@@ -266,6 +268,7 @@ namespace FanLCD
             _menu.Items.Add("Edit settings file (advanced)…", null, (s, e) => EditSettings());
             _menu.Items.Add("Reload settings", null, (s, e) => StartAll(false));
             _menu.Items.Add("List sensors…", null, (s, e) => ListSensors());
+            _menu.Items.Add("Check for Lian Li software…", null, (s, e) => { if (LianLiCheck.CheckNow()) StartAll(false); });
             _menu.Items.Add("Open log folder", null, (s, e) => Process.Start("explorer.exe", Log.DataDirectory));
             var startup = new ToolStripMenuItem("Start with Windows") { Checked = Program.StartupInstalled() };
             startup.Click += (s, e) =>
