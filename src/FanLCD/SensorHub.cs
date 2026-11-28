@@ -174,11 +174,19 @@ namespace FanLCD
                 case "gpu.vram": return MbToGb(HwFind(gpu, 8, "GPU Memory Allocated", "GPU D3D Memory Dedicated", "GPU Memory Usage", "Dedicated"));
                 case "ram.load": return (HwFind(any, 7, "Physical Memory Load", "Memory Load"), 1);
                 case "ram.used": return MbToGb(HwFind(any, 8, "Physical Memory Used", "Memory Used"));
-                case "psu.power": return (HwFind(psu, 5, "Total Power Output", "Power Out", "Output Power", "Total Power"), 1);
-                case "psu.in": return (HwFind(psu, 5, "Power In", "Input Power", "Power Input"), 1);
+                case "psu.power": return (First(HwFind(psu, 5, "PSU Power Out", "Total Power Output", "Power Out", "Output Power", "Total Power"),
+                                                HwFind(any, 5, "PSU Power Out", "PSU Output Power", "Total Power Output")), 1);
+                case "psu.in": return (First(HwFind(psu, 5, "PSU Power In", "Power In", "Input Power", "Power Input"),
+                                             HwFind(any, 5, "PSU Power In", "PSU Input Power")), 1);
                 case "mb.vrm": return (HwFind(any, 1, "MOS", "VRM MOS", "VRM", "VR MOS", "CPU VRM"), 1);
                 default: return (-1, 1);
             }
+        }
+
+        static int First(params int[] found)
+        {
+            foreach (var i in found) if (i >= 0) return i;
+            return -1;
         }
 
         (int, double) MbToGb(int i)
