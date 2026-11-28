@@ -33,8 +33,30 @@
 
 ---
 
+## FanLCD works together with FanControl and HWiNFO
+
+FanLCD is a **companion app**: it only draws on the fan screens. It does **not** control fan speeds or lighting.
+For a complete setup without L-Connect, use it together with:
+
+| Job | Program | Notes |
+| --- | --- | --- |
+| **Fan speeds** (curves, quiet/boost) | [FanControl](https://getfancontrol.com/) | FanControl is the main tool for good fan control. Lian Li UNI / wireless fans only show up in FanControl with a **Lian Li plugin** in FanControl's `Plugins` folder; without one, FanControl can't see or control them. |
+| **Lighting** | the Lian Li plugin, or your motherboard's ARGB software | Depends on the plugin and on how the fans are connected. |
+| **Sensors** (temperatures, power, PSU, VRM …) | [HWiNFO](https://www.hwinfo.com/) | One HWiNFO with *Shared Memory Support* can feed both FanLCD and FanControl (through FanControl's HWiNFO plugin). |
+| **Fan screens** | **FanLCD** | Gauges, clock, pictures, GIFs. |
+
+**Lian Li plugins for FanControl:**
+* Wired UNI hubs (UNI SL, AL, SL-Infinity, SL v2, AL v2): [FanControl.LianLi](https://github.com/EightB1ts/FanControl.LianLi).
+* Wireless fans (L-Wireless receiver: TL / SL / SL-INF / CL Wireless): you need a plugin that supports the wireless receiver.
+  The tested PC uses a plugin that appears in FanControl as *"Lian Li Uni (Lighting)"*. Check the plugin's own page for the fans it supports.
+
+FanLCD, FanControl with a Lian Li plugin, and L-Connect all talk to Lian Li hardware, but in different ways. FanLCD uses only
+the screens' own USB connection, so it runs fine next to FanControl. L-Connect should be closed while either of them runs
+(see [below](#running-next-to-fancontrol-and-l-connect)). FanLCD's **System check** shows whether FanControl and HWiNFO are running.
+
 ## Contents
 
+* [FanLCD works together with FanControl and HWiNFO](#fanlcd-works-together-with-fancontrol-and-hwinfo)
 * [Features](#features)
 * [Download and install](#download-and-install)
 * [First setup](#first-setup)
@@ -271,8 +293,8 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 * **L-Connect 3 must not run** while FanLCD drives the screens. Both talk to the same USB device, and whichever opens it first wins.
   Quit L-Connect from its tray icon **and** stop or disable its background service (Windows *Services* app, look for the
   Lian Li / L-Connect service), or uninstall it. If FanLCD shows "No LCD screens found. Is L-Connect still running?", this is the reason.
-* **Fan speeds and lighting** are not FanLCD's job. [FanControl](https://getfancontrol.com/) with a Lian Li wireless plugin
-  can control the fans while FanLCD drives the screens. FanLCD uses only the screens' own USB connection, not the wireless
+* **Fan speeds and lighting** are not FanLCD's job. [FanControl](https://getfancontrol.com/) with a Lian Li plugin
+  controls the fans while FanLCD drives the screens (see [FanLCD works together with FanControl and HWiNFO](#fanlcd-works-together-with-fancontrol-and-hwinfo)). FanLCD uses only the screens' own USB connection, not the wireless
   dongle, so the two don't get in each other's way.
 * **CPU sensors without HWiNFO** need the [PawnIO](https://pawnio.eu/) driver (installed with FanControl / LibreHardwareMonitor,
   or `winget install PawnIO`). With **Sensors from: HWiNFO only** FanLCD doesn't load the built-in library or the driver at all,

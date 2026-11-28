@@ -2,6 +2,12 @@ FanLCD - please read before installing
 
 FanLCD shows live sensor gauges on the screens of Lian Li TL / SL Wireless LCD fans.
 
+FanLCD is a companion app. It only draws on the fan screens; it does NOT control fan speeds or
+lighting. Use it together with:
+  - FanControl (getfancontrol.com) for fan speeds. Lian Li fans only appear in FanControl with a
+    Lian Li plugin in FanControl's Plugins folder.
+  - HWiNFO (hwinfo.com) with "Shared Memory Support" on, for the most sensor readings.
+
 * FanLCD is an independent, free community project. It is NOT made, endorsed or supported by
   Lian Li Industrial Co., Ltd. "Lian Li", "L-Connect", "TL" and "SL" are only used to say which
   hardware FanLCD works with.

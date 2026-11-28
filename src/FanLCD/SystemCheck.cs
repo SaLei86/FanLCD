@@ -176,17 +176,18 @@ namespace FanLCD
             string fcExe = FanControlExe();
             bool fcRun = FanControlRunning;
             var fc = new Item { Name = "FanControl" };
-            if (fcRun) { fc.Level = Level.Ok; fc.Status = "running"; }
+            if (fcRun) { fc.Level = Level.Ok; fc.Status = "running"; fc.Hint = "Lian Li fans need a Lian Li plugin in FanControl's Plugins folder."; }
             else if (fcExe != null)
             {
                 fc.Level = Level.Warn; fc.Status = "installed, not running";
-                fc.Hint = "FanLCD only drives the screens; without FanControl (or L-Connect) nothing controls the fan speeds.";
+                fc.Hint = "FanLCD only drives the screens. FanControl controls the fan speeds; Lian Li fans need a Lian Li plugin in FanControl's Plugins folder.";
                 fc.ActionText = "Start FanControl"; fc.Action = () => Start(fcExe);
             }
             else
             {
                 fc.Level = Level.Info; fc.Status = "not installed";
-                fc.Hint = "Optional. Fan speeds are controlled by FanControl, L-Connect or the BIOS, not by FanLCD.";
+                fc.Hint = "Recommended for fan speeds (FanLCD only drives the screens). Lian Li fans need a Lian Li plugin in FanControl.";
+                fc.ActionText = "Get FanControl"; fc.Action = () => OpenUrl("https://getfancontrol.com/");
             }
             list.Add(fc);
             return list;
