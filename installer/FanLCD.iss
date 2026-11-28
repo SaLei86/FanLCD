@@ -44,7 +44,7 @@ Name: "desktopicon"; Description: "Desktop shortcut"; GroupDescription: "Shortcu
 Name: "autostart"; Description: "Start FanLCD with Windows (recommended: the screens only update while FanLCD runs)"; GroupDescription: "Startup:"
 
 [InstallDelete]
-; Leftovers of the self-installing test builds
+; Shortcut and Apps entry of unpublished pre-release builds (harmless if absent)
 Type: files; Name: "{commonprograms}\FanLCD.lnk"
 
 [Files]
@@ -59,7 +59,7 @@ Name: "{autoprograms}\FanLCD"; Filename: "{app}\FanLCD.exe"; Comment: "Gauges fo
 Name: "{autodesktop}\FanLCD"; Filename: "{app}\FanLCD.exe"; Comment: "Gauges for Lian Li TL / SL wireless LCD fan screens"; Tasks: desktopicon
 
 [Registry]
-; Entry of the earlier self-installing test builds (replaced by this setup's own entry)
+; (see above)
 Root: HKLM64; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\FanLCD"; Flags: deletekey noerror
 
 [Run]
@@ -76,18 +76,51 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""FanLCD"" /F"; Flags: 
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-// Ask a running FanLCD to close before its files are replaced. The new FanLCD.exe from this setup
-// sends the request ("--exit" signals the running copy and waits up to 10 s; it never starts the app).
+// True if a process with this exe name is running (WMI; false if WMI is unavailable).
+function IsRunning(ExeName: String): Boolean;
+var
+  Locator, Svc, List: Variant;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Svc := Locator.ConnectServer('.', 'root\CIMV2');
+    List := Svc.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''' + ExeName + '''');
+    Result := List.Count > 0;
+  except
+  end;
+end;
+
+
 function InitializeSetup(): Boolean;
 var
   Code: Integer;
 begin
   Result := True;
+
+  // 1) Ask a running FanLCD (this version or newer) to close. The new FanLCD.exe from this setup sends
+  //    the request; "--exit" only signals the running copy and waits up to 10 s, it never starts the app.
   try
     ExtractTemporaryFile('FanLCD.exe');
     Exec(ExpandConstant('{tmp}\FanLCD.exe'), '--exit', '', SW_HIDE, ewWaitUntilTerminated, Code);
   except
   end;
+
+  // 2) Still running (didn't respond in time)? Let the user close it instead of failing on locked files.
+  while IsRunning('FanLCD.exe') do
+  begin
+    if MsgBox('FanLCD is still running and must be closed before setup can continue.' + #13#10#13#10 +
+              'Please close it:' + #13#10#13#10 +
+              '   1.  Find the FanLCD icon in the tray (next to the clock; check the ^ arrow).' + #13#10 +
+              '   2.  Right-click it and choose Exit.' + #13#10 +
+              '   3.  If there is no icon, end it in Task Manager (Details tab).' + #13#10#13#10 +
+              'Then click Retry.', mbError, MB_RETRYCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
 end;
 
 // Offer to remove settings and themes on uninstall.
