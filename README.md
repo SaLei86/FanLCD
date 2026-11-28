@@ -221,6 +221,22 @@ temperatures, per-core clocks and more. HWiNFO has to share them first:
 | `shared memory switched off (free version: 12-hour limit …)` | The **free HWiNFO** switches shared memory off after 12 hours. Tick it again, or restart HWiNFO. In **Auto** mode FanLCD falls back to the built-in sensors in the meantime. |
 | `could not open shared memory (…)` | Unexpected error; please open an issue with that line and your `FanLCD.log`. |
 
+> [!IMPORTANT]
+> **Corsair AXi / HXi power supplies (e.g. AX1200i) and FanControl**
+>
+> A Corsair PSU with a USB monitoring link can only be read reliably by **one** program at a time. FanControl's built-in
+> sensor library reads it directly when its **PSU** sensors are enabled (in FanControl's settings; `"PSU": true` in its
+> `userConfig.json`). Whichever program starts first gets the PSU, and the other loses it. HWiNFO then shows no
+> *Corsair AX…* section, and FanLCD's `psu.power` / `psu.in` show `--`.
+>
+> **Fix:**
+> 1. In **FanControl → Settings**, untick **PSU** and save. FanControl's fan curves rarely use PSU sensors; check that yours don't.
+> 2. **Restart HWiNFO** (tray icon → Exit, then start it again) and check that the *Corsair AX…* section is back.
+> 3. FanLCD picks up the PSU readings within a few seconds.
+>
+> HWiNFO then owns the PSU and shares it with FanLCD. FanControl can still use the PSU readings through its HWiNFO plugin.
+> The same applies to Corsair iCUE: close it, because it also talks to the PSU.
+
 HWiNFO readings appear in the sensor lists as `hwinfo:<sensor>|<label>`, e.g.
 `hwinfo:Corsair AX1200i|PSU Power Out`. The short names (aliases) such as `cpu.temp` use HWiNFO automatically when it's available.
 
@@ -259,7 +275,7 @@ in any position works: front intake, top radiator, bottom, side, or mixed.
 | `gpu.load`, `gpu.power`, `gpu.clock`, `gpu.fan`, `gpu.vram` | GPU load, power, clock, fan speed, VRAM used (GB) |
 | `ram.load`, `ram.used` | Memory load (%), memory used (GB) |
 | `mb.vrm` | Motherboard VRM / MOS temperature |
-| `psu.power`, `psu.in` | PSU output and input power. **HWiNFO only**: needs a PSU HWiNFO can read (e.g. Corsair AXi/HXi). |
+| `psu.power`, `psu.in` | PSU output and input power. **HWiNFO only**: needs a PSU HWiNFO can read (e.g. Corsair AXi/HXi), and no other program (FanControl PSU sensors, iCUE) holding it. |
 
 Anything else: pick an `hwinfo:…` entry or a built-in `/…` identifier from the list, or use **List sensors…** in the tray menu,
 which writes every sensor with its exact name to `C:\ProgramData\FanLCD\sensors.txt`.
@@ -308,6 +324,7 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 | "Windows protected your PC" | Expected for a new, unsigned app; see [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen). |
 | "No LCD screens found" | L-Connect or its service is still running: tray menu → **Check for Lian Li software…** → **Close them now**. Check the fans' USB receiver/hub is connected. |
 | Screens show nothing new / a stale picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
+| PSU power (`psu.power` / `psu.in`) shows `--` | Only one program can read a Corsair AXi/HXi PSU. If FanControl's **PSU** sensors (or iCUE) are on, turn them off and restart HWiNFO; see [the note in the HWiNFO section](#hwinfo-sensors-recommended). |
 | A value shows `--` | The sensor wasn't found. Check its name (tray → **List sensors…**); for `hwinfo:` sensors check the HWiNFO status. |
 | Values update slowly | Lower *Update every (ms)* in the bottom bar and HWiNFO's *Polling Period*. |
 | Picture is sideways | Set the screen's **Rotation** (Screen tab) using **Identify screens**. |
