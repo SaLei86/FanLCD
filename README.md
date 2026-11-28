@@ -59,7 +59,7 @@
 * **Every element can be resized and moved**: title, value, unit, extra lines and min/max numbers. The title can be hidden to make the value bigger.
 * **Any number of screens, any mounting**: each screen gets a position name and a rotation (0/90/180/270°). **Identify screens** shows an arrow on every screen so you can tell which is which.
 * **Other modes**: clock, picture, animated GIF, test pattern, off.
-* **One file.** FanLCD.exe installs itself to Program Files with optional Start menu and desktop shortcuts and starts with Windows. It can also run portable.
+* **Normal setup program** with optional Start menu and desktop shortcuts, start with Windows and an uninstaller, or a **portable zip**.
 * **Finds L-Connect and Lian Li services** that would block the screens and offers to close them.
 * **Live preview**: the settings window shows exactly what the screen will show.
 * Light/dark settings window that follows your Windows theme.
@@ -74,36 +74,36 @@
 
 ### Step by step
 
-1. Download **`FanLCD.exe`** (and, optionally, `FanLCD.exe.sha256`) from the latest [release](../../releases/latest).
-   If you got it as a `.zip`, **extract `FanLCD.exe` first**. Don't start it from inside the zip or 7-Zip,
-   because that runs it from a temporary folder that gets deleted.
-2. *(Optional)* **Check that the file is genuine.** Compare its checksum with the one in `FanLCD.exe.sha256` on the release page:
+1. From the latest [release](../../releases/latest), download **`FanLCD-Setup-<version>.exe`**
+   (and, optionally, `SHA256SUMS.txt`).
+2. *(Optional)* **Check that the file is genuine.** Compare its checksum with the line in `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\FanLCD.exe -Algorithm SHA256
+   Get-FileHash .\FanLCD-Setup-1.0.0.exe -Algorithm SHA256
    ```
-3. **Run `FanLCD.exe`.**
-   * Windows shows **"Windows protected your PC"**. This is expected; see
-     [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen) for the reason and what to click.
-   * Accept the **administrator** prompt. CPU sensors and the USB screens need it.
-4. In the FanLCD setup window, choose your **options**, then click **Install**:
+3. **Run the setup.** Windows will probably show **"Windows protected your PC"**. This is expected; see
+   [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen) for the reason and what to click.
+   Accept the administrator prompt.
+4. Read the notice (what FanLCD is, the risks, not affiliated with Lian Li) and choose your options:
 
    | Option | Default | What it does |
    | --- | --- | --- |
    | Start menu shortcut | on | Adds *FanLCD* to the Start menu. |
    | Desktop shortcut | off | Adds a *FanLCD* icon to the desktop. |
-   | Start with Windows | on | Scheduled task that starts FanLCD at logon with administrator rights, 20 s after login, without a prompt each time. Recommended: the screens only update while FanLCD runs. |
-   | Run FanLCD when setup finishes | on | Starts FanLCD straight away and opens the settings window ([First setup](#first-setup)). |
+   | Start FanLCD with Windows | on | Scheduled task that starts FanLCD at logon with administrator rights, 20 s after login, without a prompt each time. Recommended: the screens only update while FanLCD runs. |
+   | Run FanLCD now | on | Last page of the setup. Starts FanLCD; the first time, the settings window opens ([First setup](#first-setup)). |
 
-   FanLCD is copied to `C:\Program Files\FanLCD\` and gets an entry in *Settings → Apps* for uninstalling.
-   Run the setup again (download and run `FanLCD.exe`) to change these options later.
+   FanLCD is installed to `C:\Program Files\FanLCD\` and gets an entry in *Settings → Apps*.
 5. FanLCD lives in the **tray** (next to the clock; check the hidden-icons arrow). Double-click the icon for the settings,
-   right-click for the menu.
+   right-click for the menu. Starting FanLCD again from the Start menu also opens the settings.
 
-After installing you can delete the downloaded `FanLCD.exe`.
+When FanLCD starts it checks two things and tells you in a window if something is wrong:
+* **Lian Li software is running** (L-Connect or its services) → it offers to close them ([details](#running-next-to-fancontrol-and-l-connect)).
+* **No fan screens found** → it lists the usual reasons (L-Connect, receiver/USB hub not connected, fans without power,
+  unsupported model) and keeps looking every 10 seconds, so screens that appear later are picked up automatically.
 
 ### Why Windows warns about FanLCD (SmartScreen)
 
-When you run `FanLCD.exe` for the first time, Windows shows a blue or red box: **"Windows protected your PC — Microsoft
+When you run the FanLCD setup (or the portable `FanLCD.exe`) for the first time, Windows shows a blue or red box: **"Windows protected your PC — Microsoft
 Defender SmartScreen prevented an unrecognized app from starting."**
 
 **Why it happens:** SmartScreen trusts programs that are either **code-signed** with a paid certificate that identifies
@@ -113,7 +113,7 @@ mean a virus was found; if Microsoft Defender had found something, it would say 
 
 **What to check before you run it:**
 * You downloaded it from this repository's [Releases](../../releases) page, not from somewhere else.
-* *(Optional)* The SHA256 checksum matches `FanLCD.exe.sha256` on the release page (see step 2 above).
+* *(Optional)* The SHA256 checksum matches the line in `SHA256SUMS.txt` on the release page (see step 2 above).
 * The source code is all here. Every release is built by GitHub Actions from this code; the build log is public
   under [Actions](../../actions).
 
@@ -124,7 +124,7 @@ mean a virus was found; if Microsoft Defender had found something, it would say 
 
 You only need to do this once. After installing, FanLCD starts from Program Files and the startup task without the warning.
 
-**Alternative, before running:** right-click `FanLCD.exe` → **Properties** → on the *General* tab tick **Unblock**
+**Alternative, before running:** right-click the downloaded file (`FanLCD-Setup-….exe` or the portable zip) → **Properties** → on the *General* tab tick **Unblock**
 (at the bottom, next to *Security*) → **OK**. For a `.zip`, unblock the zip *before* extracting it.
 
 **If there is no "Run anyway" button:**
@@ -139,22 +139,24 @@ until then, the warning will appear for every new version.
 
 ### Try it first, without installing
 
-Choose **Run without installing** in step 4 to test FanLCD before committing to it:
+Download **`FanLCD-<version>-portable.zip`** instead of the setup:
 
-* FanLCD runs from the folder the exe is in. Put it in a normal folder, e.g. `Downloads` or `C:\Tools\FanLCD`, not a temporary one.
-* Nothing is added to Program Files, the Start menu, *Apps* or autostart. It only runs until you choose **Exit** in the tray menu or log off.
-* A small file `portable.txt` is created next to the exe so you aren't asked again. Delete it to get the install choice back.
-* Settings still go to `C:\ProgramData\FanLCD\`, so they carry over if you install later.
-* To install after testing: exit FanLCD from the tray, delete `portable.txt`, run the exe again and choose **Install**.
-* To remove a test run: exit FanLCD from the tray, then delete the exe, `portable.txt` and, if you like, `C:\ProgramData\FanLCD\`.
+1. Right-click the zip → *Properties* → tick **Unblock** → *OK* (avoids the SmartScreen warning for the files inside).
+2. Extract it to a normal folder, e.g. `C:\Tools\FanLCD` (not a temporary folder, and not from inside the zip viewer).
+3. Run `FanLCD.exe`.
 
-For a quick hardware check, open the settings, set a screen's **Mode** to **Test**, or use **Identify screens**: every
-screen should show its number and an arrow within a few seconds.
+Nothing is added to Program Files, the Start menu, *Apps* or autostart. FanLCD runs until you choose **Exit** in the tray
+menu or log off; tick *Start with Windows* in the tray menu if you want it to start by itself. Settings go to
+`C:\ProgramData\FanLCD\` and carry over if you install the setup version later. To remove a test: exit FanLCD, delete
+the folder and, if you like, `C:\ProgramData\FanLCD\`.
+
+For a quick hardware check, use **Identify screens** in the tray menu: every screen should show its number and an arrow
+within a few seconds.
 
 ### Updating
 
-You don't need to exit FanLCD first: download the new `FanLCD.exe`, run it, and choose **Update**. The running copy is closed, replaced and
-started again; your settings and themes are kept.
+Download the new `FanLCD-Setup-<version>.exe` and run it; you don't need to exit FanLCD first. The setup asks the running
+FanLCD to close, replaces it, and your settings and themes are kept.
 
 Settings, themes and the log are kept in `C:\ProgramData\FanLCD\`.
 
@@ -284,8 +286,9 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 
 ## Uninstall
 
-Tray menu → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This removes the program, the
-Start menu and desktop shortcuts and the startup task. You can choose to keep or delete your settings in `C:\ProgramData\FanLCD\`.
+Tray menu → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This closes FanLCD and removes the
+program, the shortcuts and the startup task. At the end you're asked whether to delete your settings and themes in
+`C:\ProgramData\FanLCD\` too.
 
 ## Tested hardware
 
@@ -312,10 +315,12 @@ Requirements: Windows with the .NET SDK 8 (or Visual Studio 2022) and the .NET F
 git clone https://github.com/SaLei86/FanLCD
 cd FanLCD
 dotnet build src/FanLCD/FanLCD.csproj -c Release
-# -> src/FanLCD/bin/Release/net48/FanLCD.exe (single file, libraries embedded)
+# -> src/FanLCD/bin/Release/net48/FanLCD.exe + libraries
+# setup program (needs Inno Setup 6): iscc installer\FanLCD.iss  -> out\FanLCD-Setup-1.0.0.exe
 ```
 
-Every push is built by GitHub Actions; tagged versions (`v*`) are published as releases.
+Every push is built by GitHub Actions, which also compiles the setup program (`installer/FanLCD.iss`, Inno Setup 6) and the
+portable zip; tagged versions (`v*`) become releases.
 The settings file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Credits and licences
