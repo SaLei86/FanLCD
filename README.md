@@ -63,7 +63,12 @@
 
 ## Quick start
 
-1. **Close L-Connect** (tray icon → Exit). FanLCD will also offer to stop its services.
+1. **Close L-Connect and stop it from starting with Windows.** Otherwise it comes back after every reboot and fights FanLCD for the screens.
+   * Exit L-Connect (tray icon → Exit) and turn off its own *start with Windows* option if your version has one.
+   * Disable **L-Connect** in Task Manager (`Ctrl+Shift+Esc`) → **Startup apps**.
+   * Set its services to *Manual*: FanLCD offers this when it starts (**Close them now** → tick *Also stop the services from starting with Windows*).
+     Or do it yourself in the Windows **Services** app (`services.msc`): *L-Connect-Service-Watcher* first, then *L-Connect-Service* → Startup type *Manual* → Stop.
+   * Need L-Connect later (pairing, firmware updates)? Start it by hand, then close it again.
 2. Download **`FanLCD-Setup-<version>.exe`** from the latest [release](../../releases/latest) and run it.
    Windows will probably warn "Windows protected your PC": click **More info → Run anyway** ([why](#why-windows-warns-about-fanlcd-smartscreen)).
 3. Click **Install**. FanLCD starts and opens its settings.
@@ -340,7 +345,8 @@ position works: front, top radiator, bottom, side, or mixed.
   optionally sets the services to *Manual* so they don't start with Windows (undo in the Windows *Services* app). Nothing changes
   unless you click. Run it any time from the tray menu → **Check for Lian Li software…**.
 * **L-Connect may start itself again** after a reboot (autostart, and a watcher service that restarts its main service).
-  Turn off L-Connect's own "start with Windows" option, or let FanLCD set the services to *Manual*.
+  Turn off its autostart (L-Connect's own setting and Task Manager → *Startup apps*) and set both services to *Manual*
+  (FanLCD can do this for you); see [Quick start](#quick-start) step 1.
 * **FanControl** runs fine next to FanLCD: FanLCD uses only the screens' own USB connection, not the wireless dongle.
 * **System check** (tray menu or settings header) shows at a glance: fan screens found, Lian Li software, HWiNFO + shared memory,
   FanControl, with buttons to start or fix each. About 45 s after start, FanLCD also gives a short heads-up if something needed is missing.
