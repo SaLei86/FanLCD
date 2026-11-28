@@ -11,5 +11,6 @@ First public version.
 * Screen position names and rotation; Identify screens.
 * Setup program (Inno Setup) with options: Start menu shortcut, desktop shortcut, start with Windows, run after setup; uninstaller; portable zip.
 * "No fan screens found" window with the usual reasons; rescans every 10 s. Starting FanLCD again opens the settings of the running copy.
+* System check window (fan screens, Lian Li software, HWiNFO + shared memory, FanControl) with start/fix buttons; startup heads-up.
 * Detects L-Connect and Lian Li services at start and offers to close them (and stop them starting with Windows).
 * Modern settings window (light/dark following Windows) with live round preview.

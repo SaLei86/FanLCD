@@ -15,7 +15,7 @@ namespace FanLCD
         readonly AppSettings _settings;
         readonly SensorHub _sensors;
         readonly HashSet<string> _connected;
-        readonly Action _identify, _applied;
+        readonly Action _identify, _applied, _systemCheck;
         readonly List<string> _sensorItems;
         bool _loading;
         ScreenSettings _cur;
@@ -63,12 +63,13 @@ namespace FanLCD
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
 
-        public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied)
+        public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied, Action systemCheck = null)
         {
             _settings = settings;
             _sensors = sensors;
             _connected = new HashSet<string>(connectedSerials, StringComparer.OrdinalIgnoreCase);
             _identify = identify;
+            _systemCheck = systemCheck;
             _applied = applied;
 
             // Every connected screen gets an entry, even without a [screen] section yet.
@@ -91,7 +92,7 @@ namespace FanLCD
             _quality.Value = Math.Max(_quality.Minimum, Math.Min(_quality.Maximum, _settings.JpegQuality));
             _source.Items.AddRange(new object[] { "Auto (HWiNFO if running)", "HWiNFO only", "Built-in only (LHM)" });
             _source.SelectedIndex = _settings.Source == SensorSource.HwInfo ? 1 : _settings.Source == SensorSource.Lhm ? 2 : 0;
-            _hwState.Text = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
+            _hwState.Text = SystemCheck.Summary(_sensors);
             RefreshList();
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
         }
@@ -144,14 +145,17 @@ namespace FanLCD
             var tagline = new Label { Text = AppInfo.Tagline + "  ·  v" + AppInfo.Version, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
             var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             identify.Click += (s, e) => _identify?.Invoke();
+            var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            check.Click += (s, e) => _systemCheck?.Invoke();
             _hwState.AutoSize = true; _hwState.Tag = "muted"; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            header.Controls.AddRange(new Control[] { logo, title, tagline, identify, _hwState });
+            header.Controls.AddRange(new Control[] { logo, title, tagline, identify, check, _hwState });
             header.Resize += (s, e) =>
             {
                 identify.Location = new Point(header.Width - identify.Width - 18, 18);
-                _hwState.Location = new Point(identify.Left - _hwState.Width - 16, 24);
+                check.Location = new Point(identify.Left - check.Width - 8, 18);
+                _hwState.Location = new Point(check.Left - _hwState.Width - 16, 24);
             };
-            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(identify.Left - _hwState.Width - 16, 24);
+            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(check.Left - _hwState.Width - 16, 24);
 
             // ---- sidebar: screens ----
             var sidebar = new Panel { Dock = DockStyle.Left, Width = 250, BackColor = _p.Sidebar, Padding = new Padding(12, 8, 12, 12) };
@@ -345,8 +349,8 @@ namespace FanLCD
             var live = new Timer { Interval = 2000 };
             live.Tick += (s, e) =>
             {
-                string st = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
-                bool nowUp = st.Contains("connected") && !_hwState.Text.Contains("connected");
+                string st = SystemCheck.Summary(_sensors);
+                bool nowUp = st.Contains("HWiNFO: connected") && !_hwState.Text.Contains("HWiNFO: connected");
                 _hwState.Text = st;
                 if (nowUp) RefreshSensors(); // HWiNFO came up while the window was open
             };
@@ -388,7 +392,7 @@ namespace FanLCD
             _sensorItems.AddRange(BuildSensorItems());
             FillSensorCombos();
             if (_cur != null) LoadScreen();
-            _hwState.Text = "HWiNFO: " + (_sensors?.HwInfoState ?? "-");
+            _hwState.Text = SystemCheck.Summary(_sensors);
         }
 
         // ---------------- themes ----------------

@@ -170,6 +170,12 @@ namespace FanLCD
                 once.Start();
             }
 
+            // Heads-up about HWiNFO / FanControl, after a grace period so programs that start at logon have time to come up.
+            _icon.BalloonTipClicked += (s, e) => OpenSystemCheck();
+            var heads = new System.Windows.Forms.Timer { Interval = 45000 };
+            heads.Tick += (s, e) => { heads.Stop(); heads.Dispose(); StartupHeadsUp(); };
+            heads.Start();
+
             _watch = new System.Windows.Forms.Timer { Interval = 2000 };
             _watch.Tick += (s, e) => OnTimer();
             _watch.Start();
@@ -286,6 +292,7 @@ namespace FanLCD
                 _menu.Items.Add(new ToolStripMenuItem($"{w.Settings.Name}: {w.Status}") { Enabled = false });
             if (_workers.Count == 0) _menu.Items.Add(new ToolStripMenuItem("No screens") { Enabled = false });
             _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add("System check…", null, (s, e) => OpenSystemCheck());
             _menu.Items.Add("Identify screens (20 s)", null, (s, e) => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); });
             _menu.Items.Add(new ToolStripMenuItem("Settings…", null, (s, e) => OpenSettings()) { Font = new Font(_menu.Font, FontStyle.Bold) });
             _menu.Items.Add("Edit settings file (advanced)…", null, (s, e) => EditSettings());
@@ -306,6 +313,27 @@ namespace FanLCD
             var uninstaller = AppControl.Uninstaller;
             if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
+        }
+
+        SystemCheckForm _check;
+
+        void OpenSystemCheck()
+        {
+            if (_check != null && !_check.IsDisposed) { _check.Activate(); return; }
+            _check = new SystemCheckForm(() => SystemCheck.Run(_sensors, _workers.Count, () => StartAll(false)));
+            _check.Show();
+        }
+
+        void StartupHeadsUp()
+        {
+            try
+            {
+                string w = SystemCheck.StartupWarnings(_sensors);
+                if (string.IsNullOrEmpty(w)) return;
+                Log.Info("Startup check: " + w);
+                _icon.ShowBalloonTip(10000, AppInfo.Name, w + " Click for the system check.", ToolTipIcon.Warning);
+            }
+            catch (Exception e) { Log.Warn("Startup check: " + e.Message); }
         }
 
         void ShowNoScreens()
@@ -348,7 +376,8 @@ namespace FanLCD
                 var serials = LcdDevice.Enumerate().Select(d => d.serial).ToList();
                 _form = new SettingsForm(copy, _sensors, serials,
                     () => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); },
-                    () => { _identifyUntil = null; StartAll(false); });
+                    () => { _identifyUntil = null; StartAll(false); },
+                    OpenSystemCheck);
                 _form.Show();
             }
             catch (Exception e)

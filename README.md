@@ -62,6 +62,8 @@
 * **Other modes**: clock, picture, animated GIF, test pattern, off.
 * **Normal setup program** with optional Start menu and desktop shortcuts, start with Windows and an uninstaller, or a **portable zip**.
 * **Finds L-Connect and Lian Li services** that would block the screens and offers to close them.
+* **System check** (tray menu or settings header): shows at a glance whether the fan screens were found, Lian Li software is running,
+  HWiNFO is running with shared memory on, and FanControl is running, with buttons to start or fix each.
 * **Live preview**: the settings window shows exactly what the screen will show.
 * Light/dark settings window that follows your Windows theme.
 
@@ -96,6 +98,9 @@
    FanLCD is installed to `C:\Program Files\FanLCD\` and gets an entry in *Settings → Apps*.
 5. FanLCD lives in the **tray** (next to the clock; check the hidden-icons arrow). Double-click the icon for the settings,
    right-click for the menu. Starting FanLCD again from the Start menu also opens the settings.
+
+About 45 seconds after start, FanLCD also gives a short heads-up if HWiNFO is needed but not running, or if FanControl is
+installed but not running. Click the notification, or open **System check** from the tray menu, for details and buttons.
 
 When FanLCD starts it checks two things and tells you in a window if something is wrong:
 * **Lian Li software is running** (L-Connect or its services) → it offers to close them ([details](#running-next-to-fancontrol-and-l-connect)).
@@ -277,6 +282,7 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 
 | Problem | What to try |
 | --- | --- |
+| Not sure what's wrong | Tray menu → **System check**: screens, Lian Li software, HWiNFO and FanControl status in one window. |
 | "Windows protected your PC" | Expected for a new, unsigned app; see [Why Windows warns about FanLCD](#why-windows-warns-about-fanlcd-smartscreen). |
 | "No LCD screens found" | L-Connect or its service is still running: tray menu → **Check for Lian Li software…** → **Close them now**. Check the fans' USB receiver/hub is connected. |
 | Screens show nothing new / a stale picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
