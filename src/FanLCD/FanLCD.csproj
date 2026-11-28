@@ -20,13 +20,12 @@
     <Reference Include="System.ServiceProcess" />
     <Reference Include="LibreHardwareMonitorLib">
       <HintPath>../../lib/LibreHardwareMonitorLib.dll</HintPath>
-      <Private>false</Private>
+      <Private>true</Private>
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Bundled into FanLCD.exe so the download is a single file (see Deps in Installer.cs). -->
-    <EmbeddedResource Include="../../lib/*.dll" LogicalName="lib/%(Filename)%(Extension)" Visible="false" />
-    <EmbeddedResource Include="App.config" LogicalName="app.config" />
+    <!-- Libraries ship as ordinary files next to FanLCD.exe (installed by the setup program). -->
+    <None Include="../../lib/*.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />

@@ -1,0 +1,26 @@
+FanLCD - please read before installing
+
+FanLCD shows live sensor gauges on the screens of Lian Li TL / SL Wireless LCD fans.
+
+* FanLCD is an independent, free community project. It is NOT made, endorsed or supported by
+  Lian Li Industrial Co., Ltd. "Lian Li", "L-Connect", "TL" and "SL" are only used to say which
+  hardware FanLCD works with.
+
+* FanLCD was written almost entirely by an AI assistant (Anthropic's Claude), directed and tested
+  by one person. The code has not been professionally reviewed or audited.
+
+* FanLCD talks to the fan screens over USB using a protocol worked out by the community
+  (reverse-engineered), not one documented by Lian Li. It only sends pictures and display
+  settings and never sends firmware updates, but no guarantee of any kind is given.
+
+* FanLCD has been tested on one PC only (3 x TL Wireless LCD fans, Windows 11). Other fans,
+  receivers, firmware versions and setups may not work or may behave differently.
+
+* FanLCD runs with administrator rights (needed for the USB screens and CPU sensors).
+
+* L-Connect and its services must not run at the same time; FanLCD offers to close them.
+
+You use FanLCD at your own risk. The software is provided "as is", without warranty of any kind.
+
+MIT License - Copyright (c) 2026 SaLei86 and FanLCD contributors. See LICENSE.txt and
+THIRD-PARTY-NOTICES.txt in the installation folder, and https://github.com/SaLei86/FanLCD

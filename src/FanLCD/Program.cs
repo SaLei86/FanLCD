@@ -22,7 +22,6 @@ namespace FanLCD
         [STAThread]
         static int Main(string[] args)
         {
-            Deps.Init(); // must run before anything touches the bundled libraries
             return Run(args);
         }
 
@@ -37,19 +36,19 @@ namespace FanLCD
             if (cmd == "--uninstall-startup") return InstallStartup(false) ? 0 : 1;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (cmd == "--uninstall") { Installer.Uninstall(); return 0; }
-            if (cmd == "--install") return Installer.Install() ? 0 : 1;
+            if (cmd == "--exit") return AppControl.ExitRunning();
             Log.Info($"{AppInfo.Name} {AppInfo.Version} starting from {Application.ExecutablePath}");
 
-            // Downloaded copy: offer to install (or update the installed one).
-            if (cmd == "" && !Installer.OfferInstall()) return 0;
             bool firstRun = !File.Exists(AppSettings.DefaultPath);
 
             using (var mutex = new Mutex(true, @"Global\FanLCD", out bool first))
             {
                 if (!first)
                 {
-                    MessageBox.Show(AppInfo.Name + " is already running (see the tray).", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // Already running: bring up its settings window instead of starting twice.
+                    Log.Info("Already running; asking it to show its settings");
+                    if (!AppControl.ShowRunning())
+                        MessageBox.Show(AppInfo.Name + " is already running (see the tray icon next to the clock).", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
                 MigrateStartupTask();
@@ -129,15 +128,21 @@ namespace FanLCD
 
         readonly EventWaitHandle _exitEvent;
         readonly RegisteredWaitHandle _exitWait;
+        readonly EventWaitHandle _showEvent;
+        readonly RegisteredWaitHandle _showWait;
+        bool _noScreensShown, _quietScan;
+        DateTime _lastScan = DateTime.UtcNow;
 
         public TrayApp(bool listSensors, bool firstRun = false)
         {
             // The installer / uninstaller asks a running copy to exit through this event.
             try
             {
-                _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.ExitEventName);
+                _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, AppControl.ExitEventName);
                 var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
-                _exitWait = ThreadPool.RegisterWaitForSingleObject(_exitEvent, (o, t) => ui.Post(_ => ExitThread(), null), null, -1, true);
+                _exitWait = ThreadPool.RegisterWaitForSingleObject(_exitEvent, (o, t) => ui.Post(_ => { Log.Info("Asked to exit (setup/uninstall)"); ExitThread(); }, null), null, -1, true);
+                _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, AppControl.ShowEventName);
+                _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (o, t) => ui.Post(_ => OpenSettings(), null), null, -1, false);
             }
             catch (Exception e) { Log.Warn("Exit event: " + e.Message); }
 
@@ -190,8 +195,19 @@ namespace FanLCD
             var devices = LcdDevice.Enumerate();
             if (_workers.Count == 0 || devices.Count != _workers.Count)
                 Log.Info($"==== {devices.Count} LCD(s) found: {string.Join(", ", devices.Select(d => d.serial))} ====");
-            if (devices.Count == 0)
-                _icon.ShowBalloonTip(6000, AppInfo.Name, "No LCD screens found. If L-Connect is running, right-click the tray icon → Check for Lian Li software.", ToolTipIcon.Warning);
+            _lastScan = DateTime.UtcNow;
+            if (devices.Count == 0 && !_quietScan)
+            {
+                if (!_noScreensShown)
+                {
+                    _noScreensShown = true; // once per start; after that the tray keeps rescanning quietly
+                    var t = new System.Windows.Forms.Timer { Interval = 500 };
+                    t.Tick += (s, e) => { t.Stop(); t.Dispose(); ShowNoScreens(); };
+                    t.Start();
+                }
+                else
+                    _icon.ShowBalloonTip(6000, AppInfo.Name, "No fan screens found. Right-click the tray icon → Check for Lian Li software.", ToolTipIcon.Warning);
+            }
 
             foreach (var gone in _workers.Where(w => devices.All(d => d.serial != w.Serial)).ToList())
             {
@@ -249,7 +265,14 @@ namespace FanLCD
                     Thread.Sleep(300); // let the editor finish writing
                     StartAll(false);
                 }
-                _icon.Text = Truncate(AppInfo.Name + " - " + string.Join(" | ", _workers.Select(w => w.Status)), 63);
+                // No screens yet: look again every 10 s (receiver plugged in later, L-Connect closed, ...)
+                if (_workers.Count == 0 && DateTime.UtcNow - _lastScan > TimeSpan.FromSeconds(10))
+                {
+                    _quietScan = true;
+                    try { StartAll(false); } finally { _quietScan = false; }
+                    if (_workers.Count > 0) _icon.ShowBalloonTip(4000, AppInfo.Name, $"{_workers.Count} fan screen(s) found.", ToolTipIcon.Info);
+                }
+                _icon.Text = Truncate(AppInfo.Name + " - " + (_workers.Count == 0 ? "no fan screens found" : string.Join(" | ", _workers.Select(w => w.Status))), 63);
             }
             catch (Exception e) { Log.Error("Timer: " + e.Message); }
         }
@@ -279,8 +302,19 @@ namespace FanLCD
             _menu.Items.Add(startup);
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add($"About {AppInfo.Name} {AppInfo.Version}…", null, (s, e) => About());
-            if (Installer.IsInstalledCopy) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--uninstall") { UseShellExecute = true }));
+            var uninstaller = AppControl.Uninstaller;
+            if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
+        }
+
+        void ShowNoScreens()
+        {
+            using (var f = new NoScreensForm())
+            {
+                f.ShowDialog();
+                if (f.Result == NoScreensForm.Choice.CheckLianLi) { LianLiCheck.CheckNow(); StartAll(false); }
+                else if (f.Result == NoScreensForm.Choice.Retry) { _noScreensShown = false; StartAll(false); }
+            }
         }
 
         void About()

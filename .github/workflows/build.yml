@@ -20,32 +20,60 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Build
-        run: dotnet build src/FanLCD/FanLCD.csproj -c Release
-
-      - name: Checksum
+      - name: Version
+        id: ver
         shell: pwsh
         run: |
-          $exe = "src/FanLCD/bin/Release/net48/FanLCD.exe"
-          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  FanLCD.exe" | Out-File -Encoding ascii "src/FanLCD/bin/Release/net48/FanLCD.exe.sha256"
-          Get-Content "src/FanLCD/bin/Release/net48/FanLCD.exe.sha256"
+          $v = if ("${{ github.ref }}" -like "refs/tags/v*") { "${{ github.ref_name }}".TrimStart('v') } else { "1.0.0" }
+          "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build src/FanLCD/FanLCD.csproj -c Release -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Setup program
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\FanLCD.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Portable zip and checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $bin = "src/FanLCD/bin/Release/net48"
+          New-Item -ItemType Directory -Force out/FanLCD | Out-Null
+          Copy-Item "$bin/*.exe","$bin/*.config","$bin/*.dll","LICENSE","THIRD-PARTY-NOTICES.md" out/FanLCD/
+          "FanLCD runs from this folder without installing. Use the setup program for shortcuts and start with Windows." | Out-File -Encoding ascii out/FanLCD/README-portable.txt
+          Compress-Archive -Path out/FanLCD -DestinationPath "out/FanLCD-$v-portable.zip" -Force
+          Get-ChildItem out -File | Where-Object { $_.Extension -in '.exe','.zip' } | ForEach-Object {
+            (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() + "  " + $_.Name
+          } | Out-File -Encoding ascii out/SHA256SUMS.txt
+          Get-Content out/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FanLCD
+          name: FanLCD-${{ steps.ver.outputs.version }}
           path: |
-            src/FanLCD/bin/Release/net48/FanLCD.exe
-            src/FanLCD/bin/Release/net48/FanLCD.exe.sha256
+            out/FanLCD-Setup-*.exe
+            out/FanLCD-*-portable.zip
+            out/SHA256SUMS.txt
 
-      - name: Release
+      - name: Release (draft)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           files: |
-            src/FanLCD/bin/Release/net48/FanLCD.exe
-            src/FanLCD/bin/Release/net48/FanLCD.exe.sha256
+            out/FanLCD-Setup-*.exe
+            out/FanLCD-*-portable.zip
+            out/SHA256SUMS.txt
           body: |
-            **Download `FanLCD.exe`, run it and choose Install.** See the README for setup and the HWiNFO steps.
+            **Download `FanLCD-Setup-${{ steps.ver.outputs.version }}.exe` and run it.** Windows will probably warn that the app is unrecognised; see [Why Windows warns about FanLCD](https://github.com/SaLei86/FanLCD#why-windows-warns-about-fanlcd-smartscreen).
+            Prefer not to install? Use `FanLCD-${{ steps.ver.outputs.version }}-portable.zip`. Checksums: `SHA256SUMS.txt`.
 
-            > AI-generated software using a reverse-engineered USB protocol, tested on one PC only. Use at your own risk.
+            > AI-generated software using a reverse-engineered USB protocol, tested on one PC only. Not affiliated with Lian Li. Use at your own risk.
