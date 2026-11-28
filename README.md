@@ -19,6 +19,10 @@
   <a href="https://ko-fi.com/salei18509"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
 </p>
 
+**Moving from L-Connect to FanControl?** Once L-Connect is closed, the LCD screens on Lian Li UNI FAN TL / SL Wireless LCD fans
+go blank or freeze, because nothing else drives them. FanLCD fills that gap. FanControl (with the FanControl.LianLi plugin) controls
+the fan speeds and FanLCD runs the screens, so you don't need L-Connect running at all. [Quick start](#quick-start)
+
 > [!WARNING]
 > **Please read before using FanLCD**
 > * **Unofficial.** FanLCD is a free community project. It is **not** made, endorsed or supported by Lian Li.
