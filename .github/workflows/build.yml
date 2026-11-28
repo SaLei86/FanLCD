@@ -76,6 +76,8 @@ jobs:
             **Download `FanLCD-Setup-${{ steps.ver.outputs.version }}.exe` and run it.** Windows will probably warn that the app is unrecognised; see [Why Windows warns about FanLCD](https://github.com/SaLei86/FanLCD#why-windows-warns-about-fanlcd-smartscreen).
             Prefer not to install? Use `FanLCD-${{ steps.ver.outputs.version }}-portable.zip`. Checksums: `SHA256SUMS.txt`.
 
+            **FanLCD only drives the fan screens (LCD).** For fan speeds and the most sensors, install these separately (not included): [FanControl](https://getfancontrol.com/) with the [FanControl.LianLi](https://github.com/lewisgibson/FanControl.LianLi) plugin, and [HWiNFO](https://www.hwinfo.com/) with Shared Memory Support. **Close L-Connect and its services** before using FanLCD.
+
             > AI-generated software using a reverse-engineered USB protocol, tested on one PC only. Not affiliated with Lian Li. Use at your own risk.
 
             ☕ **If FanLCD works for you and you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/salei18509).** Thank you!
