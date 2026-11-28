@@ -143,12 +143,17 @@ namespace FanLCD
             var logo = new PictureBox { Image = new Icon(AppIcon.Get(), 48, 48).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(40, 40), Location = new Point(18, 14), Tag = "keep" };
             var title = new Label { Text = AppInfo.Name, Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Location = new Point(68, 10) };
             var tagline = new Label { Text = AppInfo.Tagline + "  ·  v" + AppInfo.Version, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
+            var support = new LinkLabel { Text = "♥ Like FanLCD? Buy me a coffee", AutoSize = true, Tag = "keep", LinkBehavior = LinkBehavior.HoverUnderline,
+                                          LinkColor = Color.FromArgb(0xFF, 0x5E, 0x5B), ActiveLinkColor = Color.FromArgb(0xFF, 0x8A, 0x87), Font = new Font("Segoe UI", 9f) };
+            support.LinkClicked += (s, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppInfo.SupportUrl) { UseShellExecute = true }); } catch { } };
             var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             identify.Click += (s, e) => _identify?.Invoke();
             var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             check.Click += (s, e) => _systemCheck?.Invoke();
             _hwState.AutoSize = true; _hwState.Tag = "muted"; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            header.Controls.AddRange(new Control[] { logo, title, tagline, identify, check, _hwState });
+            header.Controls.AddRange(new Control[] { logo, title, tagline, support, identify, check, _hwState });
+            tagline.SizeChanged += (s, e) => support.Location = new Point(tagline.Right + 16, 40);
+            support.Location = new Point(tagline.Right + 16, 40);
             header.Resize += (s, e) =>
             {
                 identify.Location = new Point(header.Width - identify.Width - 18, 18);

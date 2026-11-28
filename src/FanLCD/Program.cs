@@ -171,7 +171,13 @@ namespace FanLCD
             }
 
             // Heads-up about HWiNFO / FanControl, after a grace period so programs that start at logon have time to come up.
-            _icon.BalloonTipClicked += (s, e) => OpenSystemCheck();
+            _icon.BalloonTipClicked += (s, e) => { var a = _balloonClick ?? OpenSystemCheck; _balloonClick = null; a(); };
+            _icon.BalloonTipClosed += (s, e) => _balloonClick = null;
+
+            // A single, friendly Ko-fi note after a week of use. Never repeated.
+            var kofi = new System.Windows.Forms.Timer { Interval = 10 * 60 * 1000 };
+            kofi.Tick += (s, e) => { kofi.Stop(); kofi.Dispose(); MaybeAskForSupport(); };
+            kofi.Start();
             var heads = new System.Windows.Forms.Timer { Interval = 45000 };
             heads.Tick += (s, e) => { heads.Stop(); heads.Dispose(); StartupHeadsUp(); };
             heads.Start();
@@ -313,6 +319,27 @@ namespace FanLCD
             var uninstaller = AppControl.Uninstaller;
             if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
+        }
+
+        Action _balloonClick;
+
+        void MaybeAskForSupport()
+        {
+            try
+            {
+                string dir = Log.DataDirectory;
+                string since = Path.Combine(dir, "first-run.txt"), asked = Path.Combine(dir, "support-note-shown.txt");
+                if (File.Exists(asked)) return;
+                if (!File.Exists(since)) { File.WriteAllText(since, DateTime.UtcNow.ToString("o")); return; }
+                if (DateTime.UtcNow - File.GetCreationTimeUtc(since) < TimeSpan.FromDays(7)) return;
+                if (_workers.Count == 0) return; // only when it's actually working for them
+                File.WriteAllText(asked, DateTime.UtcNow.ToString("o"));
+                _balloonClick = () => OpenUrl(AppInfo.SupportUrl);
+                _icon.ShowBalloonTip(15000, "Enjoying FanLCD?",
+                    "FanLCD is free and made in spare time. If it works well for you, a coffee on Ko-fi is a great way to say thanks. " +
+                    "Click here (this note won't show again).", ToolTipIcon.Info);
+            }
+            catch (Exception e) { Log.Debug("Support note: " + e.Message); }
         }
 
         SystemCheckForm _check;

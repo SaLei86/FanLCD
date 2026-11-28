@@ -77,3 +77,5 @@ jobs:
             Prefer not to install? Use `FanLCD-${{ steps.ver.outputs.version }}-portable.zip`. Checksums: `SHA256SUMS.txt`.
 
             > AI-generated software using a reverse-engineered USB protocol, tested on one PC only. Not affiliated with Lian Li. Use at your own risk.
+
+            ☕ **If FanLCD works for you and you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/salei18509).** Thank you!

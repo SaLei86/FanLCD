@@ -14,6 +14,11 @@
   <img src="docs/images/hero.png" alt="Three fan screens showing CPU, GPU and power gauges">
 </p>
 
+<p align="center">
+  Free and open source. <b>If FanLCD works for you and you like it, you can buy me a coffee</b> ☕<br><br>
+  <a href="https://ko-fi.com/salei18509"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+</p>
+
 > [!WARNING]
 > **Read this before you use FanLCD**
 >
@@ -402,7 +407,8 @@ The settings file format is described in [docs/CONFIGURATION.md](docs/CONFIGURAT
 
 ## Support FanLCD
 
-FanLCD is free and stays free. If it's useful to you and you'd like to say thanks, you can buy me a coffee:
+FanLCD is free, open source and made in spare time. **If it works on your PC and you enjoy what it does, please consider
+buying me a coffee.** It keeps the project going: testing on more hardware, new features and fixes.
 
 <p><a href="https://ko-fi.com/salei18509"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a></p>
 
