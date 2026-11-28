@@ -71,7 +71,8 @@
    * Need L-Connect later (pairing, firmware updates)? Start it by hand, then close it again.
    * **Or uninstall L-Connect** (Windows *Settings → Apps*). This is the cleanest option, since it removes the app and both services. Do the pairing and
      any firmware updates first, and keep the installer: you'll need to reinstall it to pair new fans or update firmware later.
-     Lighting set in L-Connect may change or reset without it. FanLCD and FanControl.LianLi don't need L-Connect installed.
+     Lighting set in L-Connect may change or reset without it. FanLCD and FanControl.LianLi don't use L-Connect, but running
+     fully without it hasn't been tested yet. If the screens aren't found afterwards, reinstall L-Connect and just keep it closed.
 2. Download **`FanLCD-Setup-<version>.exe`** from the latest [release](../../releases/latest) and run it.
    Windows will probably warn "Windows protected your PC": click **More info → Run anyway** ([why](#why-windows-warns-about-fanlcd-smartscreen)).
 3. Click **Install**. FanLCD starts and opens its settings.
