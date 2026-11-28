@@ -243,7 +243,7 @@ namespace FanLCD
             _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen) };
             var center = new Panel { Dock = DockStyle.Fill, BackColor = _p.Window };
             foreach (var sec in _sections) center.Controls.Add(sec);
-            var tabs = new TabStripBar(_p, "Content", "Look", "Layout", "Screen");
+            var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen");
             tabs.Selected += idx => { for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = k == idx; };
             center.Controls.Add(tabs);
             tabs.Select(0);

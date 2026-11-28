@@ -295,7 +295,7 @@ A theme sets the colours, background, ring width, glow/rainbow and the ring styl
 
 <p align="center"><img src="docs/images/ring-styles.png" alt="Smooth ring, blocks, scale marks"></p>
 
-**Layout** tab: resize the title, value, unit, extra lines and min/max numbers (50–200 %) and move them up or down. On the
+**Sizes & position** tab: resize the title, value, unit, extra lines and min/max numbers (50–200 %) and move them up or down. On the
 **Content** tab, untick **show title** to hide the title; the value moves up and gets bigger.
 
 <p align="center"><img src="docs/images/sizes.png" alt="Default sizes, enlarged elements, hidden title"></p>
