@@ -68,7 +68,7 @@
    Windows will probably warn "Windows protected your PC": click **More info → Run anyway** ([why](#why-windows-warns-about-fanlcd-smartscreen)).
 3. Click **Install**. FanLCD starts and opens its settings.
 4. Click **Identify screens** to see which screen is which, then pick what each screen shows and a theme. Click **Save & apply**.
-5. *(Recommended)* Install [HWiNFO](https://www.hwinfo.com/) and turn on **Shared Memory Support** ([how](#hwinfo-sensors-recommended)),
+5. *(Recommended, installed separately, not part of FanLCD)* Install [HWiNFO](https://www.hwinfo.com/) and turn on **Shared Memory Support** ([how](#hwinfo-sensors-recommended)),
    and [FanControl](https://getfancontrol.com/) with the [FanControl.LianLi](https://github.com/lewisgibson/FanControl.LianLi)
    plugin for fan speeds ([how](#what-fanlcd-is-and-what-it-isnt)).
 
@@ -80,6 +80,12 @@ That's it. FanLCD starts with Windows and runs quietly in the tray.
 
 FanLCD is a **lightweight companion app**: it only draws on the fan screens. It does **not** control fan speeds or lighting.
 The idea is to replace L-Connect with specialised tools:
+
+> [!IMPORTANT]
+> **FanLCD only adds the fan-screen (LCD) part.** FanControl, the FanControl.LianLi plugin, the FanControl.HWInfo plugin and
+> HWiNFO are **separate projects by other authors. They are not included in FanLCD and must be downloaded and installed
+> separately** from their own pages (linked below), under their own licences. FanLCD works without them (built-in sensors,
+> no fan-speed control), but the full setup needs them.
 
 | Job | Tool | Notes |
 | --- | --- | --- |
@@ -432,7 +438,8 @@ Donations are voluntary and don't buy support, features or any guarantee.
 
 ## Credits
 
-FanLCD stands on the shoulders of these projects. Thank you to everyone involved:
+FanLCD stands on the shoulders of these projects. Thank you to everyone involved.
+Only the libraries marked *bundled* ship with FanLCD; **everything else is a separate program you install yourself.**
 
 | Project | By | Used for |
 | --- | --- | --- |
