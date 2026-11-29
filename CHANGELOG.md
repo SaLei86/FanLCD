@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+* **Update check:** about once a day FanLCD asks GitHub for the latest release and shows a tray note when there is a newer one. Tray menu → *Check for updates…* checks right away; *Check for updates automatically* turns the daily check off.
+* **Update from the app:** *Update now* downloads the setup, checks it against the release's SHA-256 checksum, installs it with your current options and starts FanLCD again. Settings and themes are kept. Portable copies get a link to the release page instead.
+* **Extra lines** use the free space down to the ring ends: bigger text, evenly spread for 1, 2 or 3 lines.
+* **Bold extra lines:** new *bold* option next to the extra-line size (also saved in themes).
+
 ## 1.0.0 (2026-11-28)
 
 First public release. Tested on one PC (3 × TL Wireless LCD, Windows 11, HWiNFO 8.26, FanControl v287); see the README.

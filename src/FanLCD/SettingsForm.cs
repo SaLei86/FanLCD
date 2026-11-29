@@ -35,6 +35,7 @@ namespace FanLCD
         readonly NumericUpDown _dec3 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
         readonly NumericUpDown _dec4 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
         readonly NumericUpDown _lineScale = Pct(150);
+        readonly CheckBox _linesBold = new CheckBox { Text = "bold", AutoSize = true };
         readonly NumericUpDown _titleSize = Pct(200), _valueSize = Pct(200), _unitSize = Pct(200), _numSize = Pct(200);
         readonly NumericUpDown _titleShift = Shift(), _valueShift = Shift(), _linesShift = Shift();
         readonly TextBox _position = new TextBox { Width = 160 };
@@ -226,7 +227,7 @@ namespace FanLCD
             Row(cSizes, "Title", Flow(_titleSize, Muted("untick \"show title\" (Content) to hide it and enlarge the value")));
             Row(cSizes, "Value", _valueSize);
             Row(cSizes, "Unit", _unitSize);
-            Row(cSizes, "Extra lines", Flow(_lineScale, Muted("100 = automatic by number of lines")));
+            Row(cSizes, "Extra lines", Flow(_lineScale, _linesBold, Muted("100 = automatic by number of lines")));
             Row(cSizes, "Min / max numbers", _numSize);
             var cMove = new Card("Position (px, + moves down)", _p);
             Row(cMove, "Title", _titleShift);
@@ -337,6 +338,7 @@ namespace FanLCD
             foreach (var n in new[] { _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
             _ticks.CheckedChanged += changed;
             _showTitle.CheckedChanged += changed;
+            _linesBold.CheckedChanged += changed;
             _flat.CheckedChanged += changed;
             _glow.CheckedChanged += changed;
             _rainbow.CheckedChanged += changed;
@@ -670,6 +672,7 @@ namespace FanLCD
             _linesShift.Value = Clip(_linesShift, _cur.LinesShift);
             _position.Text = _cur.Position;
             _showTitle.Checked = _cur.ShowTitle;
+            _linesBold.Checked = _cur.LinesBold;
             _cAccent.BackColor = _cur.Accent; _cWarn.BackColor = _cur.WarnColor; _cCrit.BackColor = _cur.CritColor;
             _cText.BackColor = _cur.Text; _cTrack.BackColor = _cur.Track;
             _cBg1.BackColor = _cur.Bg1; _cBg2.BackColor = _cur.Bg2;
@@ -708,6 +711,7 @@ namespace FanLCD
             _cur.LinesShift = (int)_linesShift.Value;
             _cur.Position = _position.Text.Trim();
             _cur.ShowTitle = _showTitle.Checked;
+            _cur.LinesBold = _linesBold.Checked;
             _cur.Accent = _cAccent.BackColor; _cur.WarnColor = _cWarn.BackColor; _cur.CritColor = _cCrit.BackColor;
             _cur.Text = _cText.BackColor; _cur.Track = _cTrack.BackColor;
             _cur.Bg1 = _cBg1.BackColor; _cur.Bg2 = _cBg2.BackColor;
@@ -726,7 +730,7 @@ namespace FanLCD
         {
             bool gauge = _cur?.Mode == ScreenMode.Gauge;
             bool picture = _cur?.Mode == ScreenMode.Image || _cur?.Mode == ScreenMode.Gif;
-            foreach (var c in new Control[] { _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
+            foreach (var c in new Control[] { _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _linesBold, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
                 c.Enabled = gauge;
             _dim.Enabled = gauge || _cur?.Mode == ScreenMode.Clock;
             _image.Enabled = gauge || picture || _cur?.Mode == ScreenMode.Clock;

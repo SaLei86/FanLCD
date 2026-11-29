@@ -1,0 +1,236 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using FanLCD.Util;
+
+namespace FanLCD
+{
+    /// <summary>
+    /// Update check against the project's GitHub releases. The only network request FanLCD makes:
+    /// it asks api.github.com for the latest release (no data about you or your PC is sent),
+    /// and downloads the setup only when you click "Update now". Can be turned off.
+    /// </summary>
+    internal static class Updater
+    {
+        public sealed class Release
+        {
+            public Version Version;
+            public string Tag, PageUrl, SetupUrl, SetupName, SumsUrl;
+        }
+
+        const string Api = "https://api.github.com/repos/SaLei86/FanLCD/releases/latest";
+        static string OffFile => Path.Combine(Log.DataDirectory, "update-check-off.txt");
+        static string SkipFile => Path.Combine(Log.DataDirectory, "update-skip.txt");
+        static string LastFile => Path.Combine(Log.DataDirectory, "update-last-check.txt");
+
+        public static Version Current => typeof(AppInfo).Assembly.GetName().Version;
+
+        /// <summary>Automatic check once a day (default on).</summary>
+        public static bool AutoCheck
+        {
+            get => !File.Exists(OffFile);
+            set
+            {
+                try
+                {
+                    if (value) { if (File.Exists(OffFile)) File.Delete(OffFile); }
+                    else File.WriteAllText(OffFile, "Delete this file to turn the daily update check back on.");
+                }
+                catch (Exception e) { Log.Warn("Update setting: " + e.Message); }
+            }
+        }
+
+        /// <summary>The newer release found by the last check, if any.</summary>
+        public static Release Available { get; private set; }
+
+        public static bool DueForAutoCheck()
+        {
+            if (!AutoCheck) return false;
+            try { return !File.Exists(LastFile) || DateTime.UtcNow - File.GetLastWriteTimeUtc(LastFile) > TimeSpan.FromHours(23); }
+            catch { return true; }
+        }
+
+        static WebClient Client()
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var c = new WebClient();
+            c.Headers[HttpRequestHeader.UserAgent] = AppInfo.Name + "/" + AppInfo.Version;
+            return c;
+        }
+
+        /// <summary>Asks GitHub for the latest release. Returns it (newer or not); throws on network errors.</summary>
+        public static Release Fetch()
+        {
+            string json;
+            using (var c = Client())
+            {
+                c.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+                json = c.DownloadString(Api);
+            }
+            try { File.WriteAllText(LastFile, DateTime.UtcNow.ToString("o")); } catch { }
+
+            string Field(string name) => Regex.Match(json, "\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Value;
+            var r = new Release { Tag = Field("tag_name"), PageUrl = Field("html_url") };
+            var m = Regex.Match(r.Tag, @"(\d+)\.(\d+)(?:\.(\d+))?");
+            if (!m.Success) throw new InvalidDataException("Unexpected release tag: " + r.Tag);
+            r.Version = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+            foreach (Match a in Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""))
+            {
+                string url = a.Groups[1].Value, name = Uri.UnescapeDataString(url.Substring(url.LastIndexOf('/') + 1));
+                if (Regex.IsMatch(name, @"^FanLCD-Setup-[\d.]+\.exe$", RegexOptions.IgnoreCase)) { r.SetupUrl = url; r.SetupName = name; }
+                else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) r.SumsUrl = url;
+            }
+            return r;
+        }
+
+        static Version Trim(Version v) => new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+
+        public static bool IsNewer(Release r) => r != null && Trim(r.Version) > Trim(Current);
+
+        public static bool IsSkipped(Release r)
+        {
+            try { return File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == r.Version.ToString(); } catch { return false; }
+        }
+
+        public static void Skip(Release r) { try { File.WriteAllText(SkipFile, r.Version.ToString()); } catch { } }
+
+        /// <summary>Checks in the background. onDone gets (newer release or null, error or null) on the UI thread.</summary>
+        public static void CheckAsync(Action<Release, Exception> onDone)
+        {
+            var ui = System.Threading.SynchronizationContext.Current;
+            Task.Run(() =>
+            {
+                try
+                {
+                    var r = Fetch();
+                    Available = IsNewer(r) ? r : null;
+                    Log.Info(Available != null ? $"Update available: {r.Tag}" : $"Up to date ({AppInfo.Version}; latest {r.Tag})");
+                    return (Available, (Exception)null);
+                }
+                catch (Exception e) { Log.Warn("Update check failed: " + e.Message); return ((Release)null, e); }
+            }).ContinueWith(t =>
+            {
+                try { if (ui != null) ui.Post(_ => onDone(t.Result.Item1, t.Result.Item2), null); else onDone(t.Result.Item1, t.Result.Item2); }
+                catch (Exception e) { Log.Debug("Update callback: " + e.Message); }
+            });
+        }
+
+        /// <summary>True when FanLCD was installed with the setup (portable copies are updated by hand).</summary>
+        public static bool Installed => AppControl.Uninstaller != null;
+
+        /// <summary>Downloads the setup to %TEMP%, checks its SHA-256 against SHA256SUMS.txt from the same release.</summary>
+        public static string Download(Release r, Action<int> progress)
+        {
+            if (string.IsNullOrEmpty(r.SetupUrl)) throw new InvalidOperationException("This release has no setup file.");
+            string dir = Path.Combine(Path.GetTempPath(), "FanLCD-update");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, r.SetupName);
+            using (var c = Client())
+            {
+                c.DownloadProgressChanged += (s, e) => progress?.Invoke(e.ProgressPercentage);
+                c.DownloadFileTaskAsync(new Uri(r.SetupUrl), path).GetAwaiter().GetResult();
+            }
+            if (!string.IsNullOrEmpty(r.SumsUrl))
+            {
+                string sums;
+                using (var c = Client()) sums = c.DownloadString(r.SumsUrl);
+                var line = sums.Split('\n').FirstOrDefault(l => l.IndexOf(r.SetupName, StringComparison.OrdinalIgnoreCase) >= 0);
+                string expected = line == null ? null : Regex.Match(line, "[0-9a-fA-F]{64}").Value;
+                string actual;
+                using (var sha = SHA256.Create()) using (var f = File.OpenRead(path))
+                    actual = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "");
+                if (string.IsNullOrEmpty(expected) || !expected.Equals(actual, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(path); } catch { }
+                    throw new InvalidDataException("The downloaded setup doesn't match its published checksum. Nothing was installed.");
+                }
+                Log.Info("Update download verified: " + actual);
+            }
+            return path;
+        }
+
+        /// <summary>Starts the setup (progress window only, keeps your install options) and lets it close FanLCD.</summary>
+        public static void RunSetup(string path)
+        {
+            Log.Info("Starting update setup: " + path);
+            Process.Start(new ProcessStartInfo(path, "/SILENT /SP- /NORESTART") { UseShellExecute = true });
+        }
+    }
+
+    /// <summary>"A new version is available" window: what's new, Update now / Release page / Skip / Later.</summary>
+    internal sealed class UpdateForm : Form
+    {
+        readonly Updater.Release _r;
+        readonly Label _status;
+        readonly ProgressBar _bar;
+        readonly Button _update;
+
+        public UpdateForm(Updater.Release r)
+        {
+            _r = r;
+            var p = Palette.Current();
+            Text = AppInfo.Name + " update";
+            Icon = AppIcon.Get();
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            Font = new Font("Segoe UI", 9.5f);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = p.Window; ForeColor = p.Text;
+            ClientSize = new Size(470, 230);
+            HandleCreated += (s, e) => Ui.TitleBar(this, p.Dark);
+
+            var title = new Label { Text = $"{AppInfo.Name} {r.Version.ToString(3)} is available", Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Location = new Point(20, 18) };
+            var info = new Label
+            {
+                Text = $"You have {AppInfo.Version}. " + (Updater.Installed
+                    ? "Update now downloads the setup from GitHub, checks it, and installs it with your current options. FanLCD restarts by itself; your settings and themes are kept."
+                    : "This is a portable copy: download the new zip from the release page and replace the files. Your settings are kept."),
+                Location = new Point(20, 56), Size = new Size(430, 64)
+            };
+            _status = new Label { Location = new Point(20, 124), Size = new Size(430, 20), ForeColor = p.Muted };
+            _bar = new ProgressBar { Location = new Point(20, 146), Size = new Size(430, 8), Visible = false };
+
+            _update = new PrimaryButton("Update now", p) { Location = new Point(20, 176), Size = new Size(120, 34), Enabled = Updater.Installed && r.SetupUrl != null };
+            var page = new Button { Text = "Release notes", Location = new Point(150, 176), Size = new Size(110, 34) };
+            var skip = new Button { Text = "Skip this version", Location = new Point(270, 176), Size = new Size(120, 34) };
+            var later = new Button { Text = "Later", Location = new Point(398, 176), Size = new Size(52, 34), DialogResult = DialogResult.Cancel };
+            CancelButton = later;
+
+            _update.Click += async (s, e) => await DoUpdate();
+            page.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(r.PageUrl) { UseShellExecute = true }); } catch { } };
+            skip.Click += (s, e) => { Updater.Skip(r); Close(); };
+            Controls.AddRange(new Control[] { title, info, _status, _bar, _update, page, skip, later });
+            Ui.Style(this, p);
+        }
+
+        async Task DoUpdate()
+        {
+            _update.Enabled = false;
+            _bar.Visible = true;
+            _status.Text = "Downloading…";
+            try
+            {
+                var progress = new Action<int>(pc => { try { BeginInvoke((Action)(() => { _bar.Value = Math.Max(0, Math.Min(100, pc)); })); } catch { } });
+                string path = await Task.Run(() => Updater.Download(_r, progress));
+                _status.Text = "Verified. Installing… FanLCD will close and start again.";
+                Refresh();
+                Updater.RunSetup(path); // the setup closes this FanLCD itself (--exit), then starts the new one
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Update failed: " + ex.Message);
+                _bar.Visible = false;
+                _status.Text = "Update failed: " + ex.Message;
+                _update.Enabled = true;
+            }
+        }
+    }
+}

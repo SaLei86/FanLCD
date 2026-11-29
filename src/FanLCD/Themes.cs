@@ -18,6 +18,7 @@ namespace FanLCD
         public bool Glow, Rainbow;
         public int? Segments;          // null (only in old/hand-made files) = leave the screen's ring style alone
         public bool? Ticks, FlatEnds;
+        public bool? LinesBold;
         public int? LineSize, TitleSize, ValueSize, UnitSize, NumbersSize, TitleShift, ValueShift, LinesShift; // null = leave as is
         public bool IsBuiltIn;         // one of the shipped themes (possibly with your saved changes)
         public bool IsModified;        // built-in theme with your saved changes
@@ -159,6 +160,7 @@ namespace FanLCD
             if (t.Ticks.HasValue) s.Ticks = t.Ticks.Value;
             if (t.FlatEnds.HasValue) s.FlatEnds = t.FlatEnds.Value;
             if (t.LineSize.HasValue) s.LineScale = t.LineSize.Value;
+            if (t.LinesBold.HasValue) s.LinesBold = t.LinesBold.Value;
             if (t.TitleSize.HasValue) s.TitleSize = t.TitleSize.Value;
             if (t.ValueSize.HasValue) s.ValueSize = t.ValueSize.Value;
             if (t.UnitSize.HasValue) s.UnitSize = t.UnitSize.Value;
@@ -174,7 +176,7 @@ namespace FanLCD
             Name = name, Accent = s.Accent, Warn = s.WarnColor, Crit = s.CritColor, Text = s.Text, Track = s.Track,
             Bg1 = s.Bg1, Bg2 = s.Bg2, Thickness = s.Thickness, Glow = s.Glow, Rainbow = s.Rainbow,
             Segments = s.Segments, Ticks = s.Ticks, FlatEnds = s.FlatEnds,
-            LineSize = s.LineScale, TitleSize = s.TitleSize, ValueSize = s.ValueSize, UnitSize = s.UnitSize, NumbersSize = s.NumbersSize,
+            LineSize = s.LineScale, LinesBold = s.LinesBold, TitleSize = s.TitleSize, ValueSize = s.ValueSize, UnitSize = s.UnitSize, NumbersSize = s.NumbersSize,
             TitleShift = s.TitleShift, ValueShift = s.ValueShift, LinesShift = s.LinesShift,
         };
 
@@ -257,6 +259,7 @@ namespace FanLCD
             if (t.Segments.HasValue) sb.AppendLine($"segments = {t.Segments.Value}");
             if (t.Ticks.HasValue) sb.AppendLine($"ticks = {B(t.Ticks.Value)}");
             if (t.FlatEnds.HasValue) sb.AppendLine($"flat_ends = {B(t.FlatEnds.Value)}");
+            if (t.LinesBold.HasValue) sb.AppendLine($"lines_bold = {B(t.LinesBold.Value)}");
             void I(string k, int? v) { if (v.HasValue) sb.AppendLine($"{k} = {v.Value}"); }
             I("line_size", t.LineSize); I("title_size", t.TitleSize); I("value_size", t.ValueSize); I("unit_size", t.UnitSize);
             I("numbers_size", t.NumbersSize); I("title_shift", t.TitleShift); I("value_shift", t.ValueShift); I("lines_shift", t.LinesShift);
@@ -283,7 +286,7 @@ namespace FanLCD
                 Text = Col("text", Color.White), Track = Col("track", Color.FromArgb(0x2A, 0x2A, 0x2A)),
                 Bg1 = Col("bg1", Color.Black), Bg2 = Col("bg2", Color.Black),
                 Glow = Bo("glow") ?? false, Rainbow = Bo("rainbow") ?? false,
-                Ticks = Bo("ticks"), FlatEnds = Bo("flat_ends"),
+                Ticks = Bo("ticks"), FlatEnds = Bo("flat_ends"), LinesBold = Bo("lines_bold"),
                 BaseName = d.TryGetValue("base", out var b) && b.Length > 0 ? b : null,
             };
             if (d.TryGetValue("thickness", out var th) && float.TryParse(th, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))

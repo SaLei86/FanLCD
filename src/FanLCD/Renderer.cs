@@ -206,15 +206,15 @@ namespace FanLCD
         }
 
         /// <summary>Centred text, shrunk if needed so it is at most maxWidth wide.</summary>
-        static void FitText(Graphics g, string text, float size, Color color, float y, float maxWidth)
+        static void FitText(Graphics g, string text, float size, Color color, float y, float maxWidth, FontStyle style = FontStyle.Regular)
         {
             if (string.IsNullOrEmpty(text)) return;
-            using (var f = new Font(FontFamilyName, size, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var f = new Font(FontFamilyName, size, style, GraphicsUnit.Pixel))
             {
                 var w = g.MeasureString(text, f, PointF.Empty, StringFormat.GenericTypographic).Width;
                 if (w > maxWidth && maxWidth > 20) size = Math.Max(12, size * maxWidth / w);
             }
-            CenterText(g, text, size, color, y);
+            CenterText(g, text, size, color, y, style);
         }
 
         static void CenterText(Graphics g, string text, float size, Color color, float y, FontStyle style = FontStyle.Regular)
@@ -336,7 +336,7 @@ namespace FanLCD
                         }
                     }
                     for (int k = 0; k < lines.Count; k++)
-                        FitText(g, lines[k], lineSize, Color.FromArgb(190, s.Text), ys[k], MaxWidth(ys[k] + lineSize * 0.3f));
+                        FitText(g, lines[k], lineSize, Color.FromArgb(s.LinesBold ? 230 : 190, s.Text), ys[k], MaxWidth(ys[k] + lineSize * 0.3f), s.LinesBold ? FontStyle.Bold : FontStyle.Regular);
                 }
                 return JpegFit(b, quality);
             }

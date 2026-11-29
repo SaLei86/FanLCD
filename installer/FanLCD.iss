@@ -67,6 +67,8 @@ Root: HKLM64; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\FanLC
 Filename: "{sys}\schtasks.exe"; Parameters: "/Create /TN ""FanLCD"" /TR ""\""{app}\FanLCD.exe\"""" /SC ONLOGON /RL HIGHEST /DELAY 0000:20 /F"; Flags: runhidden; Tasks: autostart; StatusMsg: "Setting up start with Windows..."
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""FanLCD"" /F"; Flags: runhidden; Tasks: not autostart
 Filename: "{app}\FanLCD.exe"; Description: "Run FanLCD now"; Flags: postinstall nowait skipifsilent runascurrentuser
+; Updates started from FanLCD run silently: start the new version again afterwards
+Filename: "{app}\FanLCD.exe"; Flags: postinstall nowait skipifnotsilent runascurrentuser
 
 [UninstallRun]
 Filename: "{app}\FanLCD.exe"; Parameters: "--exit"; Flags: runhidden waituntilterminated; RunOnceId: "ExitFanLCD"

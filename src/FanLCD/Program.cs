@@ -178,6 +178,10 @@ namespace FanLCD
             var kofi = new System.Windows.Forms.Timer { Interval = 10 * 60 * 1000 };
             kofi.Tick += (s, e) => { kofi.Stop(); kofi.Dispose(); MaybeAskForSupport(); };
             kofi.Start();
+            // Update check: a minute after start, then about once a day (only if turned on).
+            var upd = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
+            upd.Tick += (s, e) => { upd.Interval = 60 * 60 * 1000; if (Updater.DueForAutoCheck()) CheckForUpdates(false); };
+            upd.Start();
             var heads = new System.Windows.Forms.Timer { Interval = 45000 };
             heads.Tick += (s, e) => { heads.Stop(); heads.Dispose(); StartupHeadsUp(); };
             heads.Start();
@@ -298,6 +302,8 @@ namespace FanLCD
                 _menu.Items.Add(new ToolStripMenuItem($"{w.Settings.Name}: {w.Status}") { Enabled = false });
             if (_workers.Count == 0) _menu.Items.Add(new ToolStripMenuItem("No screens") { Enabled = false });
             _menu.Items.Add(new ToolStripSeparator());
+            if (Updater.Available != null)
+                _menu.Items.Add(new ToolStripMenuItem($"Update to {Updater.Available.Version.ToString(3)} available…", null, (s, e) => ShowUpdate(Updater.Available)) { Font = new Font(_menu.Font, FontStyle.Bold) });
             _menu.Items.Add("System check…", null, (s, e) => OpenSystemCheck());
             _menu.Items.Add("Identify screens (20 s)", null, (s, e) => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); });
             _menu.Items.Add(new ToolStripMenuItem("Settings…", null, (s, e) => OpenSettings()) { Font = new Font(_menu.Font, FontStyle.Bold) });
@@ -315,6 +321,10 @@ namespace FanLCD
             _menu.Items.Add(startup);
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add($"About {AppInfo.Name} {AppInfo.Version}…", null, (s, e) => About());
+            _menu.Items.Add("Check for updates…", null, (s, e) => CheckForUpdates(true));
+            var auto = new ToolStripMenuItem("Check for updates automatically") { Checked = Updater.AutoCheck };
+            auto.Click += (s, e) => Updater.AutoCheck = !Updater.AutoCheck;
+            _menu.Items.Add(auto);
             _menu.Items.Add("Support FanLCD (Ko-fi)…", null, (s, e) => OpenUrl(AppInfo.SupportUrl));
             var uninstaller = AppControl.Uninstaller;
             if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
@@ -322,6 +332,28 @@ namespace FanLCD
         }
 
         Action _balloonClick;
+        UpdateForm _updateForm;
+
+        /// <summary>Asks GitHub for a newer release. manual = from the menu: always report the result.</summary>
+        void CheckForUpdates(bool manual)
+        {
+            Updater.CheckAsync((r, err) =>
+            {
+                if (err != null) { if (manual) MessageBox.Show("Could not check for updates:\n" + err.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                if (r == null) { if (manual) MessageBox.Show($"You have the latest version ({AppInfo.Version}).", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                if (manual) { ShowUpdate(r); return; }
+                if (Updater.IsSkipped(r)) return;
+                _balloonClick = () => ShowUpdate(r);
+                _icon.ShowBalloonTip(15000, $"{AppInfo.Name} {r.Version.ToString(3)} is available", "Click here to see what's new and update.", ToolTipIcon.Info);
+            });
+        }
+
+        void ShowUpdate(Updater.Release r)
+        {
+            if (_updateForm != null && !_updateForm.IsDisposed) { _updateForm.Activate(); return; }
+            _updateForm = new UpdateForm(r);
+            _updateForm.Show();
+        }
 
         void MaybeAskForSupport()
         {

@@ -66,6 +66,7 @@ namespace FanLCD
         public string Label4 = "";
         public string Unit4 = "";
         public int Decimals4 = 0;
+        public bool LinesBold = false; // extra lines in bold
         public int LineScale = 100;   // % size of the extra lines (they also size themselves by count)
         // Per-element sizes (%) and vertical shifts (px, + = down)
         public int TitleSize = 100, ValueSize = 100, UnitSize = 100, NumbersSize = 100;
@@ -99,7 +100,7 @@ namespace FanLCD
             Theme = o.Theme;
             Accent = o.Accent; WarnColor = o.WarnColor; CritColor = o.CritColor; Text = o.Text; Track = o.Track;
             Bg1 = o.Bg1; Bg2 = o.Bg2; Thickness = o.Thickness; Glow = o.Glow; Rainbow = o.Rainbow;
-            Segments = o.Segments; Ticks = o.Ticks; FlatEnds = o.FlatEnds; LineScale = o.LineScale;
+            Segments = o.Segments; Ticks = o.Ticks; FlatEnds = o.FlatEnds; LineScale = o.LineScale; LinesBold = o.LinesBold;
             TitleSize = o.TitleSize; ValueSize = o.ValueSize; UnitSize = o.UnitSize; NumbersSize = o.NumbersSize;
             TitleShift = o.TitleShift; ValueShift = o.ValueShift; LinesShift = o.LinesShift; ShowTitle = o.ShowTitle;
             BackgroundDim = o.BackgroundDim; Brightness = o.Brightness; Fixed24h = o.Fixed24h;
@@ -168,6 +169,7 @@ namespace FanLCD
                 sc.Unit4 = Str(d, "unit4", "");
                 sc.Decimals4 = Int(d, "decimals4", 0, 0, 2);
                 sc.LineScale = Int(d, "line_size", 100, 50, 150);
+                sc.LinesBold = Bool(d, "lines_bold", false);
                 sc.TitleSize = Int(d, "title_size", 100, 50, 200);
                 sc.ValueSize = Int(d, "value_size", 100, 50, 200);
                 sc.UnitSize = Int(d, "unit_size", 100, 50, 200);
@@ -249,6 +251,7 @@ namespace FanLCD
                 sb.AppendLine($"unit4 = {sc.Unit4}");
                 sb.AppendLine($"decimals4 = {sc.Decimals4}");
                 sb.AppendLine($"line_size = {sc.LineScale}");
+                sb.AppendLine($"lines_bold = {(sc.LinesBold ? "true" : "false")}");
                 sb.AppendLine($"title_size = {sc.TitleSize}");
                 sb.AppendLine($"value_size = {sc.ValueSize}");
                 sb.AppendLine($"unit_size = {sc.UnitSize}");

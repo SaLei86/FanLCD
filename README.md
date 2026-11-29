@@ -236,7 +236,13 @@ tick *Start with Windows* in the tray menu if you want that. Settings still go t
 
 ### Updating
 
-Download the new setup and run it; no need to exit FanLCD first. The setup asks the running FanLCD to close, replaces it,
+**From the app (1.1 and later):** FanLCD checks GitHub about once a day and shows a tray note when a new version is out
+(or use tray menu → **Check for updates…**). Click **Update now**: it downloads the setup, checks its SHA-256 checksum,
+installs it with your current options and starts FanLCD again. Settings and themes are kept. **Skip this version** hides
+the note until the next release; tray menu → **Check for updates automatically** turns the daily check off.
+Portable copies show a link to the release page instead.
+
+**By hand:** download the new setup and run it; no need to exit FanLCD first. The setup asks the running FanLCD to close, replaces it,
 and keeps your settings and themes. If FanLCD doesn't close in time, the setup tells you how to close it and lets you retry.
 
 ---
@@ -376,7 +382,7 @@ position works: front, top radiator, bottom, side, or mixed.
 * **Values update** at most as often as *Update every (ms)* (bottom bar) and HWiNFO's polling period allow.
 * **Your settings** are plain text in `C:\ProgramData\FanLCD\` (`FanLCD.ini`, `themes\`); copy the folder to back them up.
   The file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
-* **Privacy:** FanLCD collects nothing and sends nothing over the internet. It only opens web pages when you click a link (help, Ko-fi, downloads).
+* **Privacy:** FanLCD collects nothing about you or your PC. Its only network request is the **update check**: about once a day it asks GitHub (api.github.com) which release is the latest. It downloads a new setup only when you click **Update now**, and checks it against the published SHA-256 checksum before installing. Turn the daily check off in the tray menu → *Check for updates automatically*. Other than that it only opens web pages when you click a link (help, Ko-fi, downloads).
 * **One copy at a time:** starting FanLCD while it runs just opens the settings of the running copy.
 
 ---
@@ -496,5 +502,5 @@ Only the libraries marked *bundled* ship with FanLCD; **everything else is a sep
   System.Memory and related packages (MIT), all unmodified; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for licences and source links.
 * **Inno Setup** (by Jordan Russell and Martijn Laan) builds the setup program; its own licence applies to the setup engine.
 * **AI-generated code:** most of the code and text was written with an AI assistant (Anthropic's Claude) under human direction and testing.
-* **Privacy:** FanLCD collects and sends no data.
+* **Privacy:** FanLCD collects no data. Its only network request is the optional daily update check against GitHub (tray menu → *Check for updates automatically*).
 * **Donations** via Ko-fi are voluntary gifts and don't create any obligation to provide support, features or updates.

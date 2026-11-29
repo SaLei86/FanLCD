@@ -58,6 +58,7 @@ One section per screen.
 | --- | --- |
 | `title_size`, `value_size`, `unit_size`, `numbers_size` | 50–200 |
 | `line_size` | 50–150 (extra lines) |
+| `lines_bold` | `true` / `false`: extra lines in bold |
 | `title_shift`, `value_shift`, `lines_shift` | −80 … 80 |
 
 **Pictures and clock**
