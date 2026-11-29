@@ -240,6 +240,7 @@ namespace FanLCD
             _update.Click += async (s, e) => await DoUpdate();
             page.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(r.PageUrl) { UseShellExecute = true }); } catch { } };
             skip.Click += (s, e) => { Updater.Skip(r); Close(); };
+            later.Click += (s, e) => Close(); // the window is not modal, so DialogResult alone does not close it
             var body = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Location = new Point(20, 16), BackColor = Color.Transparent };
             body.Controls.AddRange(new Control[] { title, info, _status, _bar, row });
             Controls.Add(body);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3 (2026-11-29)
+
+* Update window: **Later** (and Esc) now closes it.
+* Disabled main buttons look disabled (grey), e.g. *Update now* before the setup is attached.
+
 ## 1.1.2 (2026-11-29)
 
 * Ring colours that don't apply while *rainbow ring* is ticked are now shown dimmed and striped.
