@@ -158,6 +158,13 @@ namespace FanLCD
             AutoSize = true;
             Padding = new Padding(14, 4, 14, 4);
             Cursor = Cursors.Hand;
+            // A disabled main button must look disabled, not like a blue button that does nothing.
+            EnabledChanged += (s, e) =>
+            {
+                BackColor = Enabled ? p.Accent : p.Border;
+                ForeColor = Enabled ? p.AccentText : p.Muted;
+                Cursor = Enabled ? Cursors.Hand : Cursors.Default;
+            };
         }
     }
 
