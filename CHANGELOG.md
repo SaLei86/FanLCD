@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-11-29)
 
 * **Update check:** about once a day FanLCD asks GitHub for the latest release and shows a tray note when there is a newer one. *Check for updates* (tray menu or Settings → App) checks right away; *Check for updates automatically* (Settings → App) turns the daily check off.
 * **Save as new theme…**: start from any theme, change it, and save it as your own custom theme (first free slot) instead of over the original.
