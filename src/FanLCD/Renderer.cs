@@ -217,6 +217,38 @@ namespace FanLCD
             CenterText(g, text, size, color, y, style);
         }
 
+        sealed class ExtraLine { public string Label, Value, Unit; public bool LabelBold, UnitBold; public int Shift; }
+
+        /// <summary>One extra line: "label value unit", each part regular or bold, centred, shrunk to fit maxWidth.</summary>
+        static void DrawExtraLine(Graphics g, ExtraLine l, bool valueBold, float size, Color color, float y, float maxWidth)
+        {
+            var parts = new List<(string text, bool bold)>();
+            if (!string.IsNullOrEmpty(l.Label)) parts.Add((l.Label + " ", l.LabelBold));
+            parts.Add((l.Value, valueBold));
+            if (!string.IsNullOrEmpty(l.Unit)) parts.Add((l.Unit, l.UnitBold));
+            var fmt = StringFormat.GenericTypographic;
+            float Measure(float sz)
+            {
+                float w = 0;
+                foreach (var (t, b) in parts)
+                    using (var f = new Font(FontFamilyName, sz, b ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
+                        w += g.MeasureString(t, f, PointF.Empty, fmt).Width + (t.EndsWith(" ") ? sz * 0.25f : 0);
+                return w;
+            }
+            float total = Measure(size);
+            if (total > maxWidth && maxWidth > 20) { size = Math.Max(12, size * maxWidth / total); total = Measure(size); }
+            float x = (W - total) / 2;
+            using (var br = new SolidBrush(color))
+            using (var bb = new SolidBrush(Color.FromArgb(Math.Min(255, color.A + 45), color)))
+                foreach (var (t, b) in parts)
+                    using (var f = new Font(FontFamilyName, size, b ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
+                    {
+                        var sz = g.MeasureString(t, f, PointF.Empty, fmt);
+                        g.DrawString(t, f, b ? bb : br, x, y - sz.Height / 2, fmt);
+                        x += sz.Width + (t.EndsWith(" ") ? size * 0.25f : 0);
+                    }
+        }
+
         static void CenterText(Graphics g, string text, float size, Color color, float y, FontStyle style = FontStyle.Regular)
         {
             using (var f = new Font(FontFamilyName, size, style, GraphicsUnit.Pixel))
@@ -269,16 +301,16 @@ namespace FanLCD
                     if (s.Ticks) Scale(g, s, rect);
 
                     // Extra lines (2nd..4th reading). Layout adapts to how many there are.
-                    var lines = new List<string>();
-                    void Add(string sensor, string label, float? val, int dec, string u)
+                    var lines = new List<ExtraLine>();
+                    void Add(string sensor, string label, float? val, int dec, string u, bool lb, bool ub, int shift)
                     {
                         if (!string.IsNullOrEmpty(sensor))
-                            lines.Add($"{(string.IsNullOrEmpty(label) ? "" : label + " ")}{Format(val, dec)}{u}");
+                            lines.Add(new ExtraLine { Label = label, Value = Format(val, dec), Unit = u, LabelBold = lb, UnitBold = ub, Shift = shift });
                     }
                     float? X(int k) => extra != null && extra.Length > k ? extra[k] : null;
-                    Add(s.Sensor2, s.Label2, X(0), s.Decimals2, s.Unit2);
-                    Add(s.Sensor3, s.Label3, X(1), s.Decimals3, s.Unit3);
-                    Add(s.Sensor4, s.Label4, X(2), s.Decimals4, s.Unit4);
+                    Add(s.Sensor2, s.Label2, X(0), s.Decimals2, s.Unit2, s.LabelBold2, s.UnitBold2, s.LineShift2);
+                    Add(s.Sensor3, s.Label3, X(1), s.Decimals3, s.Unit3, s.LabelBold3, s.UnitBold3, s.LineShift3);
+                    Add(s.Sensor4, s.Label4, X(2), s.Decimals4, s.Unit4, s.LabelBold4, s.UnitBold4, s.LineShift4);
 
                     float labelY, mainY, mainSize, lineSize; float[] ys;
                     switch (lines.Count)
@@ -298,7 +330,7 @@ namespace FanLCD
                         mainSize *= 1.12f;
                     }
                     labelY += s.TitleShift; mainY += s.ValueShift;
-                    for (int k = 0; k < ys.Length; k++) ys[k] += s.LinesShift;
+                    for (int k = 0; k < ys.Length; k++) ys[k] += s.LinesShift + lines[k].Shift;
                     mainSize *= Pct(s.ValueSize);
 
                     float rMid = rect.Width / 2, rIn = rMid - thickness / 2 - (s.Ticks ? 22 : 8);
@@ -311,7 +343,7 @@ namespace FanLCD
                         return 2 * (float)Math.Sqrt(Math.Max(0, rIn * rIn - dy * dy)) - 16;
                     }
 
-                    if (s.ShowTitle) FitText(g, s.Label, (s.Ticks ? 32 : 38) * Pct(s.TitleSize), Color.FromArgb(200, s.Text), labelY, MaxWidth(labelY - 14));
+                    if (s.ShowTitle) FitText(g, s.Label, (s.Ticks ? 32 : 38) * Pct(s.TitleSize), Color.FromArgb(200, s.Text), labelY, MaxWidth(labelY - 14), s.TitleBold ? FontStyle.Bold : FontStyle.Regular);
                     string main = Format(value, s.Decimals);
                     using (var br = new SolidBrush(s.Text))
                     using (var ubr = new SolidBrush(Color.FromArgb(210, s.Text)))
@@ -321,7 +353,7 @@ namespace FanLCD
                         for (int attempt = 0; attempt < 2; attempt++)
                         {
                             using (var big = new Font(FontFamilyName, size, FontStyle.Bold, GraphicsUnit.Pixel))
-                            using (var unit = new Font(FontFamilyName, unitSize, FontStyle.Regular, GraphicsUnit.Pixel))
+                            using (var unit = new Font(FontFamilyName, unitSize, s.UnitBold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
                             {
                                 var mainSz = g.MeasureString(main, big, PointF.Empty, fmt);
                                 var unitSz = string.IsNullOrEmpty(s.Unit) ? SizeF.Empty : g.MeasureString(s.Unit, unit, PointF.Empty, fmt);
@@ -336,7 +368,7 @@ namespace FanLCD
                         }
                     }
                     for (int k = 0; k < lines.Count; k++)
-                        FitText(g, lines[k], lineSize, Color.FromArgb(s.LinesBold ? 230 : 190, s.Text), ys[k], MaxWidth(ys[k] + lineSize * 0.3f), s.LinesBold ? FontStyle.Bold : FontStyle.Regular);
+                        DrawExtraLine(g, lines[k], s.LinesBold, lineSize, Color.FromArgb(190, s.Text), ys[k], MaxWidth(ys[k] + lineSize * 0.3f));
                 }
                 return JpegFit(b, quality);
             }

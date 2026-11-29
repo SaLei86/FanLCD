@@ -5,7 +5,8 @@
 * **Update check:** about once a day FanLCD asks GitHub for the latest release and shows a tray note when there is a newer one. Tray menu → *Check for updates…* checks right away; *Check for updates automatically* turns the daily check off.
 * **Update from the app:** *Update now* downloads the setup, checks it against the release's SHA-256 checksum, installs it with your current options and starts FanLCD again. Settings and themes are kept. Portable copies get a link to the release page instead.
 * **Extra lines** use the free space down to the ring ends: bigger text, evenly spread for 1, 2 or 3 lines.
-* **Bold extra lines:** new *bold* option next to the extra-line size (also saved in themes).
+* **Bold text where you want it:** a **B** tick box next to the title, the unit, and each extra line's title and unit; *bold values* (Sizes & position) makes the extra-line values bold.
+* **Move each extra line on its own** (Sizes & position → Position → Line 2 / 3 / 4), e.g. one line above the value and the others at the bottom.
 
 ## 1.0.0 (2026-11-28)
 

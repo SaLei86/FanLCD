@@ -35,13 +35,16 @@ namespace FanLCD
         readonly NumericUpDown _dec3 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
         readonly NumericUpDown _dec4 = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
         readonly NumericUpDown _lineScale = Pct(150);
-        readonly CheckBox _linesBold = new CheckBox { Text = "bold", AutoSize = true };
+        readonly CheckBox _linesBold = new CheckBox { Text = "bold values", AutoSize = true };
+        readonly CheckBox _bTitle = Bold(), _bUnit = Bold(), _bLabel2 = Bold(), _bUnit2 = Bold(), _bLabel3 = Bold(), _bUnit3 = Bold(), _bLabel4 = Bold(), _bUnit4 = Bold();
+        readonly NumericUpDown _shift2 = Shift(200), _shift3 = Shift(200), _shift4 = Shift(200);
+        static CheckBox Bold() => new CheckBox { Text = "B", AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), Margin = new Padding(2, 5, 8, 3) };
         readonly NumericUpDown _titleSize = Pct(200), _valueSize = Pct(200), _unitSize = Pct(200), _numSize = Pct(200);
         readonly NumericUpDown _titleShift = Shift(), _valueShift = Shift(), _linesShift = Shift();
         readonly TextBox _position = new TextBox { Width = 160 };
         readonly CheckBox _showTitle = new CheckBox { Text = "show title", AutoSize = true, Checked = true };
         static NumericUpDown Pct(int max) => new NumericUpDown { Minimum = 50, Maximum = max, Increment = 5, Width = 55, Value = 100 };
-        static NumericUpDown Shift() => new NumericUpDown { Minimum = -80, Maximum = 80, Increment = 2, Width = 55 };
+        static NumericUpDown Shift(int range = 80) => new NumericUpDown { Minimum = -range, Maximum = range, Increment = 2, Width = 55 };
         readonly TrackBar _dim = Slider(), _bright = Slider();
         readonly CheckBox _h24 = new CheckBox { Text = "24-hour clock", AutoSize = true };
         readonly Button _cAccent = ColorButton(), _cWarn = ColorButton(), _cCrit = ColorButton(), _cText = ColorButton(), _cTrack = ColorButton();
@@ -177,18 +180,18 @@ namespace FanLCD
             var cShow = new Card("What the screen shows", _p);
             Row(cShow, "Mode", _mode);
             Row(cShow, "Sensor", Flow(_sensor, Btn("Refresh", RefreshSensors)));
-            Row(cShow, "Title", Flow(_label, _showTitle));
-            Row(cShow, "Unit", Flow(_unit, Muted("decimals"), _dec));
+            Row(cShow, "Title", Flow(_label, _bTitle, _showTitle));
+            Row(cShow, "Unit", Flow(_unit, _bUnit, Muted("decimals"), _dec));
             Row(cShow, "Gauge range", Flow(Muted("min"), _min, Muted("max"), _max));
             Row(cShow, "Warn / critical", Flow(_warn, _crit));
 
             var cLines = new Card("Extra lines under the value", _p);
             Row(cLines, "Line 2", _sensor2);
-            Row(cLines, "", Flow(Muted("title"), _label2, Muted("unit"), _unit2, Muted("decimals"), _dec2));
+            Row(cLines, "", Flow(Muted("title"), _label2, _bLabel2, Muted("unit"), _unit2, _bUnit2, Muted("decimals"), _dec2));
             Row(cLines, "Line 3", _sensor3);
-            Row(cLines, "", Flow(Muted("title"), _label3, Muted("unit"), _unit3, Muted("decimals"), _dec3));
+            Row(cLines, "", Flow(Muted("title"), _label3, _bLabel3, Muted("unit"), _unit3, _bUnit3, Muted("decimals"), _dec3));
             Row(cLines, "Line 4", _sensor4);
-            Row(cLines, "", Flow(Muted("title"), _label4, Muted("unit"), _unit4, Muted("decimals"), _dec4));
+            Row(cLines, "", Flow(Muted("title"), _label4, _bLabel4, Muted("unit"), _unit4, _bUnit4, Muted("decimals"), _dec4));
 
             var browse = new Button { Text = "Browse…", AutoSize = true };
             var clear = new Button { Text = "Clear", AutoSize = true };
@@ -232,11 +235,14 @@ namespace FanLCD
             var cMove = new Card("Position (px, + moves down)", _p);
             Row(cMove, "Title", _titleShift);
             Row(cMove, "Value", _valueShift);
-            Row(cMove, "Extra lines", _linesShift);
+            Row(cMove, "Extra lines (all)", _linesShift);
+            Row(cMove, "Line 2", Flow(_shift2, Muted("each line moves on its own, on top of \"all\"")));
+            Row(cMove, "Line 3", _shift3);
+            Row(cMove, "Line 4", _shift4);
             Row(cMove, "", Btn("Reset sizes and positions", () =>
             {
                 foreach (var n in new[] { _titleSize, _valueSize, _unitSize, _lineScale, _numSize }) n.Value = 100;
-                foreach (var n in new[] { _titleShift, _valueShift, _linesShift }) n.Value = 0;
+                foreach (var n in new[] { _titleShift, _valueShift, _linesShift, _shift2, _shift3, _shift4 }) n.Value = 0;
             }));
 
             var cScreen = new Card("This screen", _p);
@@ -338,7 +344,8 @@ namespace FanLCD
             foreach (var n in new[] { _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
             _ticks.CheckedChanged += changed;
             _showTitle.CheckedChanged += changed;
-            _linesBold.CheckedChanged += changed;
+            foreach (var c in new[] { _linesBold, _bTitle, _bUnit, _bLabel2, _bUnit2, _bLabel3, _bUnit3, _bLabel4, _bUnit4 }) c.CheckedChanged += changed;
+            foreach (var n in new[] { _shift2, _shift3, _shift4 }) n.ValueChanged += changed;
             _flat.CheckedChanged += changed;
             _glow.CheckedChanged += changed;
             _rainbow.CheckedChanged += changed;
@@ -673,6 +680,13 @@ namespace FanLCD
             _position.Text = _cur.Position;
             _showTitle.Checked = _cur.ShowTitle;
             _linesBold.Checked = _cur.LinesBold;
+            _bTitle.Checked = _cur.TitleBold; _bUnit.Checked = _cur.UnitBold;
+            _bLabel2.Checked = _cur.LabelBold2; _bUnit2.Checked = _cur.UnitBold2;
+            _bLabel3.Checked = _cur.LabelBold3; _bUnit3.Checked = _cur.UnitBold3;
+            _bLabel4.Checked = _cur.LabelBold4; _bUnit4.Checked = _cur.UnitBold4;
+            _shift2.Value = Math.Max(-200, Math.Min(200, _cur.LineShift2));
+            _shift3.Value = Math.Max(-200, Math.Min(200, _cur.LineShift3));
+            _shift4.Value = Math.Max(-200, Math.Min(200, _cur.LineShift4));
             _cAccent.BackColor = _cur.Accent; _cWarn.BackColor = _cur.WarnColor; _cCrit.BackColor = _cur.CritColor;
             _cText.BackColor = _cur.Text; _cTrack.BackColor = _cur.Track;
             _cBg1.BackColor = _cur.Bg1; _cBg2.BackColor = _cur.Bg2;
@@ -712,6 +726,11 @@ namespace FanLCD
             _cur.Position = _position.Text.Trim();
             _cur.ShowTitle = _showTitle.Checked;
             _cur.LinesBold = _linesBold.Checked;
+            _cur.TitleBold = _bTitle.Checked; _cur.UnitBold = _bUnit.Checked;
+            _cur.LabelBold2 = _bLabel2.Checked; _cur.UnitBold2 = _bUnit2.Checked;
+            _cur.LabelBold3 = _bLabel3.Checked; _cur.UnitBold3 = _bUnit3.Checked;
+            _cur.LabelBold4 = _bLabel4.Checked; _cur.UnitBold4 = _bUnit4.Checked;
+            _cur.LineShift2 = (int)_shift2.Value; _cur.LineShift3 = (int)_shift3.Value; _cur.LineShift4 = (int)_shift4.Value;
             _cur.Accent = _cAccent.BackColor; _cur.WarnColor = _cWarn.BackColor; _cur.CritColor = _cCrit.BackColor;
             _cur.Text = _cText.BackColor; _cur.Track = _cTrack.BackColor;
             _cur.Bg1 = _cBg1.BackColor; _cur.Bg2 = _cBg2.BackColor;
@@ -730,7 +749,7 @@ namespace FanLCD
         {
             bool gauge = _cur?.Mode == ScreenMode.Gauge;
             bool picture = _cur?.Mode == ScreenMode.Image || _cur?.Mode == ScreenMode.Gif;
-            foreach (var c in new Control[] { _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _linesBold, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
+            foreach (var c in new Control[] { _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _linesBold, _bTitle, _bUnit, _bLabel2, _bUnit2, _bLabel3, _bUnit3, _bLabel4, _bUnit4, _shift2, _shift3, _shift4, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
                 c.Enabled = gauge;
             _dim.Enabled = gauge || _cur?.Mode == ScreenMode.Clock;
             _image.Enabled = gauge || picture || _cur?.Mode == ScreenMode.Clock;
