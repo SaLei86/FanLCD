@@ -212,30 +212,38 @@ namespace FanLCD
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = p.Window; ForeColor = p.Text;
-            ClientSize = new Size(470, 230);
+            
             HandleCreated += (s, e) => Ui.TitleBar(this, p.Dark);
 
-            var title = new Label { Text = $"{AppInfo.Name} {r.Version.ToString(3)} is available", Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Location = new Point(20, 18) };
+            var title = new Label { Text = $"{AppInfo.Name} {r.Version.ToString(3)} is available", Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Margin = new Padding(0, 0, 0, 10) };
             var info = new Label
             {
                 Text = $"You have {AppInfo.Version}. " + (Updater.Installed
                     ? "Update now downloads the setup from GitHub, checks it, and installs it with your current options. FanLCD restarts by itself; your settings and themes are kept."
                     : "This is a portable copy: download the new zip from the release page and replace the files. Your settings are kept."),
-                Location = new Point(20, 56), Size = new Size(430, 64)
+                AutoSize = true, MaximumSize = new Size(440, 0), Margin = new Padding(0, 0, 0, 8)
             };
-            _status = new Label { Location = new Point(20, 124), Size = new Size(430, 20), ForeColor = p.Muted };
-            _bar = new ProgressBar { Location = new Point(20, 146), Size = new Size(430, 8), Visible = false };
+            _status = new Label { AutoSize = true, MaximumSize = new Size(440, 0), ForeColor = p.Muted, Margin = new Padding(0, 0, 0, 6) };
+            _bar = new ProgressBar { Size = new Size(440, 8), Visible = false, Margin = new Padding(0, 0, 0, 10) };
 
-            _update = new PrimaryButton("Update now", p) { Location = new Point(20, 176), Size = new Size(120, 34), Enabled = Updater.Installed && r.SetupUrl != null };
-            var page = new Button { Text = "Release notes", Location = new Point(150, 176), Size = new Size(110, 34) };
-            var skip = new Button { Text = "Skip this version", Location = new Point(270, 176), Size = new Size(120, 34) };
-            var later = new Button { Text = "Later", Location = new Point(398, 176), Size = new Size(52, 34), DialogResult = DialogResult.Cancel };
+            _update = new PrimaryButton("Update now", p) { Enabled = Updater.Installed && r.SetupUrl != null };
+            var page = new Button { Text = "Release notes" };
+            var skip = new Button { Text = "Skip this version" };
+            var later = new Button { Text = "Later", DialogResult = DialogResult.Cancel };
+            foreach (var b in new Button[] { _update, page, skip, later }) { b.AutoSize = true; b.AutoSizeMode = AutoSizeMode.GrowAndShrink; b.MinimumSize = new Size(0, 34); b.Padding = new Padding(10, 0, 10, 0); b.Margin = new Padding(0, 0, 8, 0); }
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = new Padding(0, 6, 0, 0) };
+            row.Controls.AddRange(new Control[] { _update, page, skip, later });
             CancelButton = later;
+            if (Updater.Installed && r.SetupUrl == null)
+                _status.Text = "The setup file isn't on the release yet (it's added a few minutes after publishing). Try again shortly.";
 
             _update.Click += async (s, e) => await DoUpdate();
             page.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(r.PageUrl) { UseShellExecute = true }); } catch { } };
             skip.Click += (s, e) => { Updater.Skip(r); Close(); };
-            Controls.AddRange(new Control[] { title, info, _status, _bar, _update, page, skip, later });
+            var body = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Location = new Point(20, 16), BackColor = Color.Transparent };
+            body.Controls.AddRange(new Control[] { title, info, _status, _bar, row });
+            Controls.Add(body);
+            AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink; Padding = new Padding(0, 0, 20, 18);
             Ui.Style(this, p);
         }
 

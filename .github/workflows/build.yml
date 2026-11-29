@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = if ("${{ github.event_name }}" -eq "release") { "${{ github.event.release.tag_name }}" } elseif ("${{ github.ref }}" -like "refs/tags/v*") { "${{ github.ref_name }}" } else { "v" + ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version }
-          $v = $tag.TrimStart('v')
+          $v = $tag.TrimStart('v', 'V')
           "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
 
       - name: Build
