@@ -5,8 +5,8 @@
 <h1 align="center">FanLCD</h1>
 
 <p align="center">
-  <b>A lightweight companion app for FanControl and HWiNFO: live hardware gauges on the round screens of
-  Lian Li TL / SL Wireless LCD fans, without L-Connect.</b><br>
+  <b>A free L-Connect alternative for the screens of Lian Li TL / SL Wireless LCD fans: live hardware gauges,
+  as a lightweight companion app for FanControl and HWiNFO.</b><br>
   Up to four readings per screen, any sensor HWiNFO knows, themes, pictures and GIFs. Set up once, then forget it.
 </p>
 
