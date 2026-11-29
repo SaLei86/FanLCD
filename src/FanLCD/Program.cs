@@ -149,7 +149,8 @@ namespace FanLCD
             _menu = new ContextMenuStrip();
             _icon = new NotifyIcon { Icon = AppIcon.Tray(), Text = AppInfo.Name, Visible = true, ContextMenuStrip = _menu };
             _menu.Opening += (s, e) => BuildMenu();
-            _icon.DoubleClick += (s, e) => OpenSettings();
+            // One left click opens the settings (right click: menu).
+            _icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenSettings(); };
 
             try
             {
@@ -164,7 +165,7 @@ namespace FanLCD
 
             if (firstRun)
             {
-                _icon.ShowBalloonTip(8000, AppInfo.Name, "FanLCD runs in the tray. Set up your screens in the window that opens; double-click the tray icon to come back.", ToolTipIcon.Info);
+                _icon.ShowBalloonTip(8000, AppInfo.Name, "FanLCD runs in the tray. Set up your screens in the window that opens; click the tray icon to come back.", ToolTipIcon.Info);
                 var once = new System.Windows.Forms.Timer { Interval = 1500 };
                 once.Tick += (s, e) => { once.Stop(); once.Dispose(); OpenSettings(); };
                 once.Start();
@@ -304,30 +305,13 @@ namespace FanLCD
             _menu.Items.Add(new ToolStripSeparator());
             if (Updater.Available != null)
                 _menu.Items.Add(new ToolStripMenuItem($"Update to {Updater.Available.Version.ToString(3)} available…", null, (s, e) => ShowUpdate(Updater.Available)) { Font = new Font(_menu.Font, FontStyle.Bold) });
-            _menu.Items.Add("System check…", null, (s, e) => OpenSystemCheck());
-            _menu.Items.Add("Identify screens (20 s)", null, (s, e) => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); });
             _menu.Items.Add(new ToolStripMenuItem("Settings…", null, (s, e) => OpenSettings()) { Font = new Font(_menu.Font, FontStyle.Bold) });
-            _menu.Items.Add("Edit settings file (advanced)…", null, (s, e) => EditSettings());
-            _menu.Items.Add("Reload settings", null, (s, e) => StartAll(false));
-            _menu.Items.Add("List sensors…", null, (s, e) => ListSensors());
-            _menu.Items.Add("Check for Lian Li software…", null, (s, e) => { if (LianLiCheck.CheckNow()) StartAll(false); });
-            _menu.Items.Add("Open log folder", null, (s, e) => Process.Start("explorer.exe", Log.DataDirectory));
-            var startup = new ToolStripMenuItem("Start with Windows") { Checked = Program.StartupInstalled() };
-            startup.Click += (s, e) =>
-            {
-                bool ok = Program.InstallStartup(!startup.Checked);
-                if (!ok) MessageBox.Show("Could not change the startup task; see the log.", AppInfo.Name);
-            };
-            _menu.Items.Add(startup);
+            _menu.Items.Add("Identify screens (20 s)", null, (s, e) => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); });
+            _menu.Items.Add("System check…", null, (s, e) => OpenSystemCheck());
             _menu.Items.Add(new ToolStripSeparator());
-            _menu.Items.Add($"About {AppInfo.Name} {AppInfo.Version}…", null, (s, e) => About());
             _menu.Items.Add("Check for updates…", null, (s, e) => CheckForUpdates(true));
-            var auto = new ToolStripMenuItem("Check for updates automatically") { Checked = Updater.AutoCheck };
-            auto.Click += (s, e) => Updater.AutoCheck = !Updater.AutoCheck;
-            _menu.Items.Add(auto);
             _menu.Items.Add("Support FanLCD (Ko-fi)…", null, (s, e) => OpenUrl(AppInfo.SupportUrl));
-            var uninstaller = AppControl.Uninstaller;
-            if (uninstaller != null) _menu.Items.Add("Uninstall FanLCD…", null, (s, e) => { try { Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } });
+            _menu.Items.Add(new ToolStripMenuItem("More in Settings → App tab") { Enabled = false });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
         }
 
@@ -436,7 +420,18 @@ namespace FanLCD
                 _form = new SettingsForm(copy, _sensors, serials,
                     () => { _identifyUntil = DateTime.UtcNow.AddSeconds(20); StartAll(true); },
                     () => { _identifyUntil = null; StartAll(false); },
-                    OpenSystemCheck);
+                    OpenSystemCheck,
+                    new AppActions
+                    {
+                        CheckUpdates = () => CheckForUpdates(true),
+                        CheckLianLi = () => { if (LianLiCheck.CheckNow()) StartAll(false); },
+                        ListSensors = ListSensors,
+                        OpenLogFolder = () => Process.Start("explorer.exe", Log.DataDirectory),
+                        EditFile = EditSettings,
+                        About = About,
+                        Uninstall = AppControl.Uninstaller == null ? (Action)null : () => { try { Process.Start(new ProcessStartInfo(AppControl.Uninstaller) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Uninstall: " + ex.Message); } },
+                        Exit = ExitThread,
+                    });
                 _form.Show();
             }
             catch (Exception e)

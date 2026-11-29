@@ -16,6 +16,7 @@ namespace FanLCD
         readonly SensorHub _sensors;
         readonly HashSet<string> _connected;
         readonly Action _identify, _applied, _systemCheck;
+        readonly AppActions _app;
         readonly List<string> _sensorItems;
         bool _loading;
         ScreenSettings _cur;
@@ -67,8 +68,9 @@ namespace FanLCD
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
 
-        public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied, Action systemCheck = null)
+        public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied, Action systemCheck = null, AppActions app = null)
         {
+            _app = app ?? new AppActions();
             _settings = settings;
             _sensors = sensors;
             _connected = new HashSet<string>(connectedSerials, StringComparer.OrdinalIgnoreCase);
@@ -252,10 +254,38 @@ namespace FanLCD
             Row(cScreen, "", Muted("Click Identify screens: each screen shows its number and an arrow.\nPick the rotation that makes the arrow point up on that fan."));
             Row(cScreen, "Brightness %", _bright);
 
-            _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen) };
+            // ---- App tab: everything that is also in the tray menu ----
+            var cStart = new Card("Startup", _p);
+            var startup = new CheckBox { Text = "Start FanLCD with Windows", AutoSize = true, Checked = Program.StartupInstalled() };
+            startup.CheckedChanged += (s, e) =>
+            {
+                if (!Program.InstallStartup(startup.Checked)) { MessageBox.Show(this, "Could not change the startup task; see the log.", AppInfo.Name); }
+                startup.Checked = Program.StartupInstalled();
+            };
+            Row(cStart, "", startup);
+
+            var cUpd = new Card("Updates", _p);
+            var auto = new CheckBox { Text = "Check for updates automatically (once a day)", AutoSize = true, Checked = Updater.AutoCheck };
+            auto.CheckedChanged += (s, e) => Updater.AutoCheck = auto.Checked;
+            Row(cUpd, "Version", Flow(Muted(AppInfo.Version), Btn("Check for updates now", () => _app.CheckUpdates?.Invoke())));
+            Row(cUpd, "", auto);
+
+            var cTools = new Card("Tools", _p);
+            Row(cTools, "Checks", Flow(Btn("System check…", () => _systemCheck?.Invoke()), Btn("Check for Lian Li software…", () => _app.CheckLianLi?.Invoke())));
+            Row(cTools, "Sensors", Flow(Btn("List all sensors…", () => _app.ListSensors?.Invoke()), Muted("names to use as sensor, with live values")));
+            Row(cTools, "Files", Flow(Btn("Open log folder", () => _app.OpenLogFolder?.Invoke()), Btn("Edit settings file (advanced)…", () => _app.EditFile?.Invoke())));
+
+            var cAbout = new Card("About", _p);
+            Row(cAbout, "", Muted($"{AppInfo.Name} {AppInfo.Version}: unofficial, not affiliated with Lian Li. AI-generated, use at your own risk."));
+            Row(cAbout, "", Flow(Btn("About…", () => _app.About?.Invoke()), Btn("Website", () => OpenLink(AppInfo.Website)), Btn("♥ Support (Ko-fi)", () => OpenLink(AppInfo.SupportUrl))));
+            var uninstall = Btn("Uninstall FanLCD…", () => _app.Uninstall?.Invoke());
+            uninstall.Enabled = _app.Uninstall != null;
+            Row(cAbout, "", Flow(uninstall, Btn("Exit FanLCD", () => { Close(); _app.Exit?.Invoke(); }), Muted("the screens stop updating when FanLCD exits")));
+
+            _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen), Section(cStart, cUpd, cTools, cAbout) };
             var center = new Panel { Dock = DockStyle.Fill, BackColor = _p.Window };
             foreach (var sec in _sections) center.Controls.Add(sec);
-            var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen");
+            var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen", "App");
             tabs.Selected += idx => { for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = k == idx; };
             center.Controls.Add(tabs);
             tabs.Select(0);
@@ -840,5 +870,20 @@ namespace FanLCD
                 MessageBox.Show(this, "Could not save: " + e.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
+        static void OpenLink(string url)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+        }
+
+    }
+}
+
+namespace FanLCD
+{
+    /// <summary>Tray-app actions the settings window can trigger (same as the tray menu).</summary>
+    internal sealed class AppActions
+    {
+        public Action CheckUpdates, CheckLianLi, ListSensors, OpenLogFolder, EditFile, About, Uninstall, Exit;
     }
 }

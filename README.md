@@ -196,7 +196,7 @@ Three TL Wireless LCD fans on the tested PC: FanLCD with FanControl (Lian Li plu
    | Start FanLCD with Windows | on | Starts FanLCD at logon with administrator rights (scheduled task, 20 s after login, no prompt). Recommended: the screens only update while FanLCD runs. |
    | Run FanLCD now | on | Starts FanLCD; the first time, the settings window opens. |
 
-5. FanLCD lives in the **tray** (next to the clock; check the **^** arrow). Double-click the icon for the settings, right-click for the menu.
+5. FanLCD lives in the **tray** (next to the clock; check the **^** arrow). Click the icon for the settings (everything is there, including the **App** tab), right-click for the menu.
    Starting FanLCD again from the Start menu also opens the settings.
 
 FanLCD installs to `C:\Program Files\FanLCD\`. Settings, themes and the log are kept in `C:\ProgramData\FanLCD\`.
@@ -232,14 +232,14 @@ The lasting fix is code signing; the project may apply for free open-source sign
 
 Download **`FanLCD-<version>-portable.zip`**, unblock it (Properties → Unblock), extract it to a normal folder
 (e.g. `C:\Tools\FanLCD`) and run `FanLCD.exe`. Nothing is added to Program Files, the Start menu, *Apps* or autostart;
-tick *Start with Windows* in the tray menu if you want that. Settings still go to `C:\ProgramData\FanLCD\` and carry over to a later install.
+tick *Start FanLCD with Windows* in Settings → **App** if you want that. Settings still go to `C:\ProgramData\FanLCD\` and carry over to a later install.
 
 ### Updating
 
 **From the app (1.1 and later):** FanLCD checks GitHub about once a day and shows a tray note when a new version is out
-(or use tray menu → **Check for updates…**). Click **Update now**: it downloads the setup, checks its SHA-256 checksum,
+(or Settings → **App** → **Check for updates now**, or the tray menu). Click **Update now**: it downloads the setup, checks its SHA-256 checksum,
 installs it with your current options and starts FanLCD again. Settings and themes are kept. **Skip this version** hides
-the note until the next release; tray menu → **Check for updates automatically** turns the daily check off.
+the note until the next release; Settings → **App** → **Check for updates automatically** turns the daily check off.
 Portable copies show a link to the release page instead.
 
 **By hand:** download the new setup and run it; no need to exit FanLCD first. The setup asks the running FanLCD to close, replaces it,
@@ -316,7 +316,7 @@ With HWiNFO, FanLCD can show every sensor HWiNFO reads. HWiNFO has to share them
 | `mb.vrm` | Motherboard VRM / MOS temperature |
 | `psu.power`, `psu.in` | PSU output / input power. **HWiNFO only, and only with a PSU that reports to the PC** (see the note above). |
 
-Anything else: pick an `hwinfo:…` entry from the list, or use tray → **List sensors…**, which writes every sensor with its
+Anything else: pick an `hwinfo:…` entry from the list, or use Settings → **App** → **List all sensors…**, which writes every sensor with its
 exact name to `C:\ProgramData\FanLCD\sensors.txt`.
 
 ---
@@ -360,7 +360,7 @@ position works: front, top radiator, bottom, side, or mixed.
 * **FanLCD checks for Lian Li software at every start.** If L-Connect or a Lian Li service runs, a window lists them and offers
   **Close them now**: it stops the services (watcher services first, so they can't restart the others), closes the programs, and
   optionally sets the services to *Manual* so they don't start with Windows (undo in the Windows *Services* app). Nothing changes
-  unless you click. Run it any time from the tray menu → **Check for Lian Li software…**.
+  unless you click. Run it any time from Settings → **App** → **Check for Lian Li software…**.
 * **Closing L-Connect alone is not enough**: its services keep running. Stop the services (watcher first), then close the app.
 * **L-Connect may start itself again** after a reboot (autostart, and a watcher service that restarts its main service).
   Turn off its autostart (L-Connect's own setting and Task Manager → *Startup apps*) and set both services to *Manual*
@@ -382,7 +382,7 @@ position works: front, top radiator, bottom, side, or mixed.
 * **Values update** at most as often as *Update every (ms)* (bottom bar) and HWiNFO's polling period allow.
 * **Your settings** are plain text in `C:\ProgramData\FanLCD\` (`FanLCD.ini`, `themes\`); copy the folder to back them up.
   The file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
-* **Privacy:** FanLCD collects nothing about you or your PC. Its only network request is the **update check**: about once a day it asks GitHub (api.github.com) which release is the latest. It downloads a new setup only when you click **Update now**, and checks it against the published SHA-256 checksum before installing. Turn the daily check off in the tray menu → *Check for updates automatically*. Other than that it only opens web pages when you click a link (help, Ko-fi, downloads).
+* **Privacy:** FanLCD collects nothing about you or your PC. Its only network request is the **update check**: about once a day it asks GitHub (api.github.com) which release is the latest. It downloads a new setup only when you click **Update now**, and checks it against the published SHA-256 checksum before installing. Turn the daily check off in Settings → **App** → *Check for updates automatically*. Other than that it only opens web pages when you click a link (help, Ko-fi, downloads).
 * **One copy at a time:** starting FanLCD while it runs just opens the settings of the running copy.
 
 ---
@@ -395,7 +395,7 @@ position works: front, top radiator, bottom, side, or mixed.
 | "Windows protected your PC" | Expected for a new, unsigned app; see [Why Windows warns](#why-windows-warns-about-fanlcd-smartscreen). |
 | "No fan screens found" | L-Connect or its service is running: tray → **Check for Lian Li software…** → **Close them now**. Also check the receiver/USB hub and fan power. FanLCD keeps looking every 10 s. |
 | Screens stop updating or show an old picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
-| A value shows `--` | The sensor wasn't found: check its name (tray → **List sensors…**) and, for `hwinfo:` sensors, the HWiNFO status. |
+| A value shows `--` | The sensor wasn't found: check its name (Settings → **App** → **List all sensors…**) and, for `hwinfo:` sensors, the HWiNFO status. |
 | PSU power (`psu.power`) shows `--` | Your PSU may not report to the PC at all, or another program holds it (FanControl **PSU** sensors, iCUE); see [the note](#hwinfo-sensors-recommended). |
 | Values update slowly | Lower *Update every (ms)* and HWiNFO's *Polling Period*. |
 | Picture is sideways | Set the screen's **Rotation** using **Identify screens**. |
@@ -406,7 +406,7 @@ position works: front, top radiator, bottom, side, or mixed.
 
 ## Uninstall
 
-Tray menu → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This closes FanLCD and removes the program,
+Settings → **App** → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This closes FanLCD and removes the program,
 shortcuts and startup task. At the end you're asked whether to delete your settings and themes too.
 
 ---
@@ -502,5 +502,5 @@ Only the libraries marked *bundled* ship with FanLCD; **everything else is a sep
   System.Memory and related packages (MIT), all unmodified; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for licences and source links.
 * **Inno Setup** (by Jordan Russell and Martijn Laan) builds the setup program; its own licence applies to the setup engine.
 * **AI-generated code:** most of the code and text was written with an AI assistant (Anthropic's Claude) under human direction and testing.
-* **Privacy:** FanLCD collects no data. Its only network request is the optional daily update check against GitHub (tray menu → *Check for updates automatically*).
+* **Privacy:** FanLCD collects no data. Its only network request is the optional daily update check against GitHub (Settings → App → *Check for updates automatically*).
 * **Donations** via Ko-fi are voluntary gifts and don't create any obligation to provide support, features or updates.

@@ -30,7 +30,7 @@ this setup and must be installed separately if you want them:
   start and offers to do it.
 
 * FanLCD collects no data. Its only network request is an optional daily update check
-  against GitHub (turn it off in the tray menu). Updates are downloaded only when you
+  against GitHub (turn it off in Settings > App). Updates are downloaded only when you
   click "Update now" and are checked against the published SHA-256 checksum first.
 
 You use FanLCD at your own risk. The software is provided "as is", without warranty of any kind,
