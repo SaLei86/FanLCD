@@ -284,9 +284,10 @@ namespace FanLCD
                     switch (lines.Count)
                     {
                         case 0: labelY = 120; mainY = 205; mainSize = 112; lineSize = 0; ys = new float[0]; break;
-                        case 1: labelY = 118; mainY = 200; mainSize = 112; lineSize = 44; ys = new[] { 296f }; break;
-                        case 2: labelY = 116; mainY = 192; mainSize = 106; lineSize = 33; ys = new[] { 274f, 316f }; break;
-                        default: labelY = 110; mainY = 178; mainSize = 92; lineSize = 28; ys = new[] { 250f, 286f, 322f }; break;
+                        // Extra lines fill the space down to the gap between the ring ends.
+                        case 1: labelY = 114; mainY = 190; mainSize = 108; lineSize = 50; ys = new[] { 300f }; break;
+                        case 2: labelY = 112; mainY = 184; mainSize = 102; lineSize = 42; ys = new[] { 268f, 318f }; break;
+                        default: labelY = 108; mainY = 172; mainSize = 86; lineSize = 36; ys = new[] { 246f, 292f, 338f }; break;
                     }
                     lineSize *= Math.Max(0.5f, Math.Min(1.5f, s.LineScale / 100f));
                     float Pct(int p) => Math.Max(0.5f, Math.Min(2f, p / 100f));
