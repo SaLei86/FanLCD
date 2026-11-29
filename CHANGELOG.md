@@ -3,6 +3,7 @@
 ## 1.1.0 (unreleased)
 
 * **Update check:** about once a day FanLCD asks GitHub for the latest release and shows a tray note when there is a newer one. *Check for updates* (tray menu or Settings → App) checks right away; *Check for updates automatically* (Settings → App) turns the daily check off.
+* **Save as new theme…**: start from any theme, change it, and save it as your own custom theme (first free slot) instead of over the original.
 * **One click on the tray icon** opens the settings (was a double click).
 * **New App tab** in the settings: start with Windows, updates, system check, Lian Li check, sensor list, log folder, settings file, about, uninstall, exit. The tray menu is now short: settings, identify, system check, updates, support, exit.
 * **Update from the app:** *Update now* downloads the setup, checks it against the release's SHA-256 checksum, installs it with your current options and starts FanLCD again. Settings and themes are kept. Portable copies get a link to the release page instead.

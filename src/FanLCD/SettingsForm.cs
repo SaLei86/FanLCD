@@ -51,6 +51,7 @@ namespace FanLCD
         readonly Button _cAccent = ColorButton(), _cWarn = ColorButton(), _cCrit = ColorButton(), _cText = ColorButton(), _cTrack = ColorButton();
         readonly NumericUpDown _update = new NumericUpDown { Minimum = 250, Maximum = 10000, Increment = 250, Width = 80 };
         readonly NumericUpDown _quality = new NumericUpDown { Minimum = 50, Maximum = 100, Width = 60 };
+        readonly Button _saveAsNew = new Button { Text = "Save as new theme…", AutoSize = true };
         readonly Button _saveTheme = new Button { Text = "Save to theme", AutoSize = true },
                         _restoreTheme = new Button { Text = "Restore default", AutoSize = true },
                         _renameTheme = new Button { Text = "Rename…", AutoSize = true },
@@ -207,13 +208,14 @@ namespace FanLCD
 
             _theme.Width = 260; _theme.DropDownWidth = 320; _theme.MaxDropDownItems = 24;
             _saveTheme.Click += (s, e) => SaveToTheme();
+            _saveAsNew.Click += (s, e) => SaveAsNewTheme();
             _restoreTheme.Click += (s, e) => RestoreTheme();
             _renameTheme.Click += (s, e) => RenameTheme();
             _clearTheme.Click += (s, e) => ClearTheme();
             var cTheme = new Card("Theme", _p);
             Row(cTheme, "Theme", _theme);
-            foreach (var b in new[] { _saveTheme, _restoreTheme, _renameTheme, _clearTheme }) b.Margin = new Padding(0, 2, 6, 2);
-            Row(cTheme, "", Flow(_saveTheme, _restoreTheme));
+            foreach (var b in new[] { _saveAsNew, _saveTheme, _restoreTheme, _renameTheme, _clearTheme }) b.Margin = new Padding(0, 2, 6, 2);
+            Row(cTheme, "", Flow(_saveAsNew, _saveTheme, _restoreTheme));
             Row(cTheme, "Custom slots", Flow(_renameTheme, _clearTheme));
             Row(cTheme, "Share", Flow(Btn("Import…", ImportTheme), Btn("Export…", ExportTheme)));
             Row(cTheme, "", Btn("Copy look to all screens", CopyLookToAll));
@@ -558,6 +560,29 @@ namespace FanLCD
                                           "\"Restore default\" brings back the original at any time.",
                                     AppInfo.Name, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 ApplyAndSelect(Themes.SaveInto(e.Theme, _cur));
+            }
+            catch (Exception ex) { MessageBox.Show(this, "Could not save the theme: " + ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        /// <summary>Saves this screen's look as a new custom theme in the first free slot (the theme it started from stays as it was).</summary>
+        void SaveAsNewTheme()
+        {
+            if (_cur == null) return;
+            StoreScreen();
+            try
+            {
+                int slot = Array.FindIndex(Themes.Slots, t => t == null);
+                if (slot < 0)
+                {
+                    string pick = Prompt(this, "All custom slots are used", "All 8 slots are full. Number of the slot to overwrite (1–8):", "8");
+                    if (!int.TryParse(pick, out int n) || n < 1 || n > Themes.Slots.Length) return;
+                    slot = n - 1;
+                    if (MessageBox.Show(this, $"Overwrite slot {n} (\"{Themes.Slots[slot]?.Name}\")?", AppInfo.Name, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                }
+                string baseName = string.IsNullOrWhiteSpace(_cur.Theme) ? "My theme" : _cur.Theme + " (mine)";
+                string name = Prompt(this, "Save as new theme", "Name for the new theme:", Themes.UniqueName(baseName, slot));
+                if (string.IsNullOrWhiteSpace(name)) return;
+                ApplyAndSelect(Themes.SaveSlot(slot, name, _cur));
             }
             catch (Exception ex) { MessageBox.Show(this, "Could not save the theme: " + ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }

@@ -327,6 +327,7 @@ exact name to `C:\ProgramData\FanLCD\sensors.txt`.
 
 A theme sets colours, background, ring width, glow/rainbow and ring style. On the **Look** tab:
 
+* **Save as new theme…** keeps the theme you started from as it is and saves your version as a new custom theme (first free slot).
 * **Save to theme** stores the current look in the selected theme (a changed built-in theme shows *(changed)*);
   **Restore default** brings back the original.
 * **8 custom slots**: select *Slot N: (empty)* → **Save into slot…** → name it. **Rename…**, **Clear slot** and **Revert to saved** manage slots.
