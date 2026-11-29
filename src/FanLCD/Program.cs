@@ -339,7 +339,7 @@ namespace FanLCD
         {
             Updater.CheckAsync((r, err) =>
             {
-                if (err != null) { if (manual) MessageBox.Show("Could not check for updates:\n" + err.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                if (err != null) { if (manual) MessageBox.Show("Could not check for updates:\n" + Updater.Describe(err) + "\n\nIf a firewall or antivirus (e.g. Bitdefender) asks about FanLCD, allow it to reach github.com.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 if (r == null) { if (manual) MessageBox.Show($"You have the latest version ({AppInfo.Version}).", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
                 if (manual) { ShowUpdate(r); return; }
                 if (Updater.IsSkipped(r)) return;

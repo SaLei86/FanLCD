@@ -57,23 +57,51 @@ namespace FanLCD
             catch { return true; }
         }
 
-        static WebClient Client()
+        static bool _direct; // set when the system proxy didn't work but a direct connection did
+
+        static WebClient Client(bool direct = false)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; // TLS 1.2 + 1.3
             var c = new WebClient();
+            if (direct || _direct) c.Proxy = null;
+            else { c.Proxy = WebRequest.GetSystemWebProxy(); c.Proxy.Credentials = CredentialCache.DefaultCredentials; }
             c.Headers[HttpRequestHeader.UserAgent] = AppInfo.Name + "/" + AppInfo.Version;
             return c;
+        }
+
+        /// <summary>The full reason, e.g. "Unable to connect … ← An attempt was made to access a socket in a way forbidden (10013)".</summary>
+        public static string Describe(Exception e)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            for (var x = e; x != null; x = x.InnerException)
+                parts.Add(x is System.Net.Sockets.SocketException se ? $"{se.Message} (socket error {se.ErrorCode})" : x.Message);
+            return string.Join(" ← ", parts.Distinct());
+        }
+
+        static string GetString(string url, bool json)
+        {
+            Exception first = null;
+            foreach (bool direct in _direct ? new[] { true } : new[] { false, true })
+            {
+                try
+                {
+                    using (var c = Client(direct))
+                    {
+                        if (json) c.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+                        var s = c.DownloadString(url);
+                        if (direct && !_direct) { _direct = true; Log.Info("Update check: the system proxy failed, a direct connection works"); }
+                        return s;
+                    }
+                }
+                catch (WebException e) when (e.Status != WebExceptionStatus.ProtocolError) { first = first ?? e; }
+            }
+            throw first;
         }
 
         /// <summary>Asks GitHub for the latest release. Returns it (newer or not); throws on network errors.</summary>
         public static Release Fetch()
         {
-            string json;
-            using (var c = Client())
-            {
-                c.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
-                json = c.DownloadString(Api);
-            }
+            string json = GetString(Api, true);
             try { File.WriteAllText(LastFile, DateTime.UtcNow.ToString("o")); } catch { }
 
             string Field(string name) => Regex.Match(json, "\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Value;
@@ -114,7 +142,7 @@ namespace FanLCD
                     Log.Info(Available != null ? $"Update available: {r.Tag}" : $"Up to date ({AppInfo.Version}; latest {r.Tag})");
                     return (Available, (Exception)null);
                 }
-                catch (Exception e) { Log.Warn("Update check failed: " + e.Message); return ((Release)null, e); }
+                catch (Exception e) { Log.Warn("Update check failed: " + Describe(e)); return ((Release)null, e); }
             }).ContinueWith(t =>
             {
                 try { if (ui != null) ui.Post(_ => onDone(t.Result.Item1, t.Result.Item2), null); else onDone(t.Result.Item1, t.Result.Item2); }
@@ -140,7 +168,7 @@ namespace FanLCD
             if (!string.IsNullOrEmpty(r.SumsUrl))
             {
                 string sums;
-                using (var c = Client()) sums = c.DownloadString(r.SumsUrl);
+                sums = GetString(r.SumsUrl, false);
                 var line = sums.Split('\n').FirstOrDefault(l => l.IndexOf(r.SetupName, StringComparison.OrdinalIgnoreCase) >= 0);
                 string expected = line == null ? null : Regex.Match(line, "[0-9a-fA-F]{64}").Value;
                 string actual;
