@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-11-29)
+
+* First release that can be installed from FanLCD's own updater (Settings → App → Check for updates now). Same features as 1.1.0.
+* README: antivirus and firewall note (startup task flags, socket error 10013).
+
 ## 1.1.0 (2026-11-29)
 
 * **Update check:** about once a day FanLCD asks GitHub for the latest release and shows a tray note when there is a newer one. *Check for updates* (tray menu or Settings → App) checks right away; *Check for updates automatically* (Settings → App) turns the daily check off.
