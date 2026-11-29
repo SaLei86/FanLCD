@@ -230,7 +230,7 @@ namespace FanLCD
             Row(cRing, "Width", _thick);
             Row(cRing, "Blocks", Flow(_segments, Muted("0 = smooth ring, 20–40 = blocks")));
             Row(cRing, "Details", Flow(_ticks, _flat, _glow, _rainbow));
-            Row(cRing, "", Muted("rainbow ring replaces the normal / warn / critical colours"));
+            Row(cRing, "", Muted("rainbow ring replaces the normal / warn / critical colours (shown striped)"));
 
             var cSizes = new Card("Sizes (%)", _p);
             Row(cSizes, "Title", Flow(_titleSize, Muted("untick \"show title\" (Content) to hide it and enlarge the value")));
@@ -332,6 +332,21 @@ namespace FanLCD
             foreach (var c in new[] { _mode, _serial, _rotate, _source }) c.Width = 250;
             _source.Width = 200;
             foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2 }) { b.Tag = "keep"; b.Width = 44; b.Height = 26; b.FlatAppearance.BorderColor = _p.Border; b.Cursor = Cursors.Hand; }
+            // Ring colours that don't apply (rainbow ring on) are dimmed and striped, so it's obvious they're off.
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit })
+            {
+                var btn = b;
+                btn.Paint += (s, e) =>
+                {
+                    if (btn.Enabled) return;
+                    var r = btn.ClientRectangle;
+                    using (var dim = new SolidBrush(Color.FromArgb(170, _p.Window))) e.Graphics.FillRectangle(dim, r);
+                    using (var hatch = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.WideUpwardDiagonal, Color.FromArgb(200, _p.Muted), Color.Transparent))
+                        e.Graphics.FillRectangle(hatch, r);
+                    using (var pen = new Pen(_p.Border)) e.Graphics.DrawRectangle(pen, 0, 0, r.Width - 1, r.Height - 1);
+                };
+                btn.EnabledChanged += (s, e) => btn.Invalidate();
+            }
             _dim.Width = 260; _bright.Width = 260;
             Ui.Style(this, _p);
             foreach (var t in new[] { _dim, _bright }) t.BackColor = _p.Card;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 (2026-11-29)
+
+* Ring colours that don't apply while *rainbow ring* is ticked are now shown dimmed and striped.
+* Update window sizes itself to its text, so no buttons are cut off; it says when the setup isn't attached to a new release yet.
+
 ## 1.1.1 (2026-11-29)
 
 * First release that can be installed from FanLCD's own updater (Settings → App → Check for updates now). Same features as 1.1.0.
