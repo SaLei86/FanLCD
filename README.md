@@ -375,6 +375,10 @@ position works: front, top radiator, bottom, side, or mixed.
 ## Good to know
 
 * **FanLCD must keep running** for the screens to update. Closing it (tray → Exit) stops the gauges.
+* **Antivirus and firewalls:** FanLCD is unsigned and starts as administrator at logon (needed for the USB screens and CPU sensors),
+  so some antivirus tools may flag it or its startup task. If yours quarantines FanLCD, restore it and add an exception,
+  and please report it to the antivirus maker as a false positive. If **Check for updates** fails with *socket error 10013*,
+  a firewall blocks FanLCD: allow `C:\Program Files\FanLCD\FanLCD.exe` (in Bitdefender: Protection → Firewall → Rules).
 * **Pairing new fans or updating firmware** needs L-Connect. Start it for that, then close it again (and its services) before using FanLCD.
 * **FanLCD doesn't touch fan speeds or lighting.** Use FanControl with the [FanControl.LianLi](https://github.com/lewisgibson/FanControl.LianLi) plugin, or your motherboard's software.
 * **Free HWiNFO** turns shared memory off every 12 hours; HWiNFO Pro doesn't. In *Auto* mode FanLCD falls back to its built-in sensors meanwhile.
