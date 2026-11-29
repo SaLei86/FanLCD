@@ -406,8 +406,13 @@ namespace FanLCD
             foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2 })
                 b.Click += (s, e) =>
                 {
-                    using (var dlg = new ColorDialog { Color = ((Button)s).BackColor, FullOpen = true })
-                        if (dlg.ShowDialog(this) == DialogResult.OK) { ((Button)s).BackColor = dlg.Color; changed(s, e); }
+                    using (var dlg = new ColorDialog { Color = ((Button)s).BackColor, FullOpen = true, CustomColors = CustomColors.Load() })
+                    {
+                        bool ok = dlg.ShowDialog(this) == DialogResult.OK;
+                        // Keep "Add to Custom Colors" between uses, and remember picked colours as recent ones.
+                        CustomColors.Save(dlg.CustomColors, ok ? dlg.Color : (Color?)null);
+                        if (ok) { ((Button)s).BackColor = dlg.Color; changed(s, e); }
+                    }
                 };
             _previewTimer.Tick += (s, e) => { _previewTimer.Stop(); UpdatePreview(); };
             var live = new Timer { Interval = 2000 };
@@ -934,5 +939,54 @@ namespace FanLCD
     internal sealed class AppActions
     {
         public Action CheckUpdates, CheckLianLi, ListSensors, OpenLogFolder, EditFile, About, Uninstall, Exit;
+    }
+}
+
+namespace FanLCD
+{
+    /// <summary>The colour picker's 16 custom colours, kept in %ProgramData%\FanLCD\custom-colors.txt.</summary>
+    internal static class CustomColors
+    {
+        static string FilePath => System.IO.Path.Combine(FanLCD.Util.Log.DataDirectory, "custom-colors.txt");
+        const int White = 0xFFFFFF; // the dialog's empty slot (BGR int)
+
+        public static int[] Load()
+        {
+            var list = new int[16];
+            for (int i = 0; i < 16; i++) list[i] = White;
+            try
+            {
+                if (System.IO.File.Exists(FilePath))
+                {
+                    var parts = System.IO.File.ReadAllText(FilePath).Split(new[] { ',', ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int i = 0; i < parts.Length && i < 16; i++)
+                        if (int.TryParse(parts[i], System.Globalization.NumberStyles.HexNumber, null, out int v)) list[i] = v;
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        /// <summary>Saves the dialog's custom colours; a picked colour not yet in the list goes into the first empty slot (or replaces the last one).</summary>
+        public static void Save(int[] colors, Color? picked)
+        {
+            try
+            {
+                var list = (colors ?? Load()).Take(16).ToList();
+                while (list.Count < 16) list.Add(White);
+                if (picked.HasValue)
+                {
+                    int bgr = picked.Value.R | (picked.Value.G << 8) | (picked.Value.B << 16);
+                    if (!list.Contains(bgr) && bgr != White)
+                    {
+                        int free = list.IndexOf(White);
+                        if (free < 0) { list.RemoveAt(15); list.Insert(0, bgr); }
+                        else list[free] = bgr;
+                    }
+                }
+                System.IO.File.WriteAllText(FilePath, string.Join(",", list.Select(v => v.ToString("X6"))));
+            }
+            catch (Exception e) { FanLCD.Util.Log.Debug("Custom colours: " + e.Message); }
+        }
     }
 }

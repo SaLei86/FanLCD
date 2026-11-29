@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4 (2026-11-29)
+
+* Colour picker remembers its **custom colours** between uses, and colours you pick are added there automatically.
+
 ## 1.1.3 (2026-11-29)
 
 * Update window: **Later** (and Esc) now closes it.
