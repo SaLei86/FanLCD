@@ -17,6 +17,7 @@ namespace FanLCD
         readonly HashSet<string> _connected;
         readonly Action _identify, _applied, _systemCheck;
         readonly AppActions _app;
+        readonly ToolTip _tip = new ToolTip();
         readonly List<string> _sensorItems;
         bool _loading;
         ScreenSettings _cur;
@@ -229,6 +230,7 @@ namespace FanLCD
             Row(cRing, "Width", _thick);
             Row(cRing, "Blocks", Flow(_segments, Muted("0 = smooth ring, 20–40 = blocks")));
             Row(cRing, "Details", Flow(_ticks, _flat, _glow, _rainbow));
+            Row(cRing, "", Muted("rainbow ring replaces the normal / warn / critical colours"));
 
             var cSizes = new Card("Sizes (%)", _p);
             Row(cSizes, "Title", Flow(_titleSize, Muted("untick \"show title\" (Content) to hide it and enlarge the value")));
@@ -381,6 +383,7 @@ namespace FanLCD
             _flat.CheckedChanged += changed;
             _glow.CheckedChanged += changed;
             _rainbow.CheckedChanged += changed;
+            _rainbow.CheckedChanged += (s, e) => UpdateEnabled();
             _theme.SelectedIndexChanged += (s, e) => OnThemeSelected();
             _dim.ValueChanged += changed;
             _bright.ValueChanged += changed;
@@ -809,6 +812,12 @@ namespace FanLCD
             _dim.Enabled = gauge || _cur?.Mode == ScreenMode.Clock;
             _image.Enabled = gauge || picture || _cur?.Mode == ScreenMode.Clock;
             _h24.Enabled = _cur?.Mode == ScreenMode.Clock;
+            // Rainbow colours the ring by position, so the three ring colours have no effect then.
+            bool ringColours = gauge && !_rainbow.Checked;
+            _cAccent.Enabled = ringColours || !gauge; _cWarn.Enabled = ringColours; _cCrit.Enabled = ringColours;
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit }) b.FlatAppearance.BorderColor = b.Enabled ? _p.Border : _p.Window;
+            _tip.SetToolTip(_cWarn, _rainbow.Checked ? "Not used while \"rainbow ring\" is ticked" : "Ring colour from the warn value");
+            _tip.SetToolTip(_cCrit, _rainbow.Checked ? "Not used while \"rainbow ring\" is ticked" : "Ring colour from the critical value");
         }
 
         Image CachedImage(string path)
