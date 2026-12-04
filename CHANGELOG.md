@@ -1,9 +1,12 @@
 # Changelog
 
+## 1.2.4 (2026-12-04)
+
+* Settings: after changing the sensor sources and pressing **Save & apply**, the sensor lists show the new sources right away (unticked HWiNFO sensors no longer linger until the window is reopened).
+
 ## 1.2.3 (2026-12-04)
 
 * Update window: when a release is so new that its setup isn't attached yet, FanLCD looks again every 5 seconds and turns **Update now** on by itself as soon as the setup is ready.
-* Settings: after changing the sensor sources and pressing **Save & apply**, the sensor lists show the new sources right away (unticked HWiNFO sensors no longer linger until the window is reopened).
 
 ## 1.2.2 (2026-12-04)
 
