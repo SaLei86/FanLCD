@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 (2026-12-04)
+
+* With an inner ring on, the title moves down a little so it doesn't run into the ring (more so when the ring glows).
+* The note under Extra rings wraps instead of being cut off.
+
 ## 1.4.0 (2026-12-04)
 
 * **Units fill in by themselves** from the sensor (°C, %, W, V, A, RPM, MHz, GB…), for the main value and every extra line. Tick **own** next to a unit to type your own instead.

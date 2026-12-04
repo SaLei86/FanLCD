@@ -320,7 +320,7 @@ namespace FanLCD
                         float inset = thickness / 2 + (s.Ticks ? 26 : 10) + t2 / 2;
                         var r2 = RectangleF.Inflate(rect, -inset, -inset);
                         ExtraRing(g, s.ForRing(2, t2), r2, extra != null && extra.Length > 3 ? extra[3] : null);
-                        ring2Room = t2 + (s.Ticks ? 4 : 10);
+                        ring2Room = t2 + (s.Ticks ? 4 : 10) + (s.Ring2Glow ? 6 : 0);
                     }
 
                     // Optional outer ring in the margin along the screen edge; the main ring stays where it is.
@@ -362,6 +362,7 @@ namespace FanLCD
                         mainY -= lines.Count >= 3 ? 14 : 24;
                         mainSize *= 1.12f;
                     }
+                    if (ring2Room > 0) labelY += ring2Room * 0.6f;   // the inner ring's top arc runs where the title sits
                     labelY += s.TitleShift; mainY += s.ValueShift;
                     for (int k = 0; k < ys.Length; k++) ys[k] += s.LinesShift + lines[k].Shift;
                     mainSize *= Pct(s.ValueSize);

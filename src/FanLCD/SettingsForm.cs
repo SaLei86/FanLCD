@@ -322,7 +322,7 @@ namespace FanLCD
             Row(cRing2, "", Flow(Muted("min"), _r3Min, Muted("max"), _r3Max, Muted("colour"), _cRing3));
             Row(cRing2, "", Flow(_r3Lv, Muted("warn"), _r3Warn, _cR3Warn, Muted("crit"), _r3Crit, _cR3Crit));
             Row(cRing2, "", Flow(Muted("blocks"), _r3Seg, _r3Flat, _r3Glow, _r3Rb));
-            Row(cRing2, "", Muted("Thinner rings for more readings, e.g. fan or pump RPM next to a temperature: one inside the main ring,\none along the screen edge. Use either or both; leave a sensor empty for none.\nShow a ring's number too by using the same sensor as an extra line."));
+            Row(cRing2, "", Note("Thinner rings for more readings, e.g. fan or pump RPM next to a temperature: one inside the main ring, one along the screen edge. Use either or both; leave a sensor empty for none. Show a ring's number too by using the same sensor as an extra line."));
 
             var browse = new Button { Text = "Browse…", AutoSize = true };
             var clear = new Button { Text = "Clear", AutoSize = true };
