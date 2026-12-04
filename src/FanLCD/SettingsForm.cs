@@ -79,6 +79,21 @@ namespace FanLCD
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
 
+        /// <summary>Header status: red with a warning when HWiNFO is used but not delivering readings.</summary>
+        void SetHwState(string st)
+        {
+            bool problem = _settings.UseHwInfo && !st.Contains("HWiNFO: connected");
+            _hwState.Text = problem ? "⚠ " + st : st;
+            _hwState.ForeColor = problem ? Color.FromArgb(0xFF, 0x5C, 0x5C) : _p.Muted;
+            _hwState.Font = new Font("Segoe UI", 9.5f, problem ? FontStyle.Bold : FontStyle.Regular);
+            _hwState.Cursor = problem ? Cursors.Hand : Cursors.Default;
+            _tip.SetToolTip(_hwState, problem
+                ? (st.Contains("shared memory off")
+                    ? "HWiNFO runs but doesn't share its readings. The free HWiNFO stops sharing after 12 hours:\nrestart HWiNFO (tray icon → Exit, then start it). Click for the system check."
+                    : "HWiNFO isn't running. Start it (with Shared Memory Support on). Click for the system check.")
+                : "");
+        }
+
         /// <summary>Draws the whole window in one pass (WS_EX_COMPOSITED), so resizing leaves no trails or flicker.</summary>
         protected override CreateParams CreateParams
         {
@@ -114,7 +129,7 @@ namespace FanLCD
             _update.Value = Math.Max(_update.Minimum, Math.Min(_update.Maximum, _settings.UpdateMs));
             _quality.Value = Math.Max(_quality.Minimum, Math.Min(_quality.Maximum, _settings.JpegQuality));
 
-            _hwState.Text = SystemCheck.Summary(_sensors);
+            SetHwState(SystemCheck.Summary(_sensors));
             RefreshList();
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
         }
@@ -172,7 +187,8 @@ namespace FanLCD
             identify.Click += (s, e) => _identify?.Invoke();
             var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             check.Click += (s, e) => _systemCheck?.Invoke();
-            _hwState.AutoSize = true; _hwState.Tag = "muted"; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _hwState.AutoSize = true; _hwState.Tag = "keep";
+            _hwState.Click += (s, e) => { if (_hwState.Cursor == Cursors.Hand) _systemCheck?.Invoke(); }; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             header.Controls.AddRange(new Control[] { logo, title, tagline, support, identify, check, _hwState });
             tagline.SizeChanged += (s, e) => support.Location = new Point(tagline.Right + 16, 40);
             support.Location = new Point(tagline.Right + 16, 40);
@@ -456,7 +472,7 @@ namespace FanLCD
             {
                 string st = SystemCheck.Summary(_sensors);
                 bool nowUp = st.Contains("HWiNFO: connected") && !_hwState.Text.Contains("HWiNFO: connected");
-                _hwState.Text = st;
+                SetHwState(st);
                 if (nowUp) RefreshSensors(); // HWiNFO came up while the window was open
             };
             live.Tick += (s, e) => { if (Visible) UpdatePreview(); };
@@ -497,7 +513,7 @@ namespace FanLCD
             _sensorItems.AddRange(BuildSensorItems());
             FillSensorCombos();
             if (_cur != null) LoadScreen();
-            _hwState.Text = SystemCheck.Summary(_sensors);
+            SetHwState(SystemCheck.Summary(_sensors));
         }
 
         // ---------------- themes ----------------

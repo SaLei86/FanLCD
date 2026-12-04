@@ -7,6 +7,7 @@
 * `psu.power` / `psu.in` also work from the built-in library for supported Corsair PSUs.
 * **Second ring:** an optional thinner ring inside the main one for another reading, e.g. fan or pump RPM next to a temperature (Content → Second ring: sensor, range, colour).
 * Settings window: no more trails of the rounded cards when resizing.
+* The settings header shows **HWiNFO not running / shared memory off in red** (bold, with a tip on how to fix it; click for the system check).
 
 ## 1.1.4 (2026-11-29)
 
