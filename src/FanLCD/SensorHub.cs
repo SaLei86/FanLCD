@@ -346,8 +346,8 @@ namespace FanLCD
                 }
                 var found = _preferLibrary ? (Lib() ?? Hw()) : (Hw() ?? Lib());
                 if (found != null) return found;
-                if (isHw && _hw == null) return "HWiNFO is switched off in Settings → App → Sensors";
-                if (isLhm && _computer == null) return "the built-in library is switched off in Settings → App → Sensors";
+                if (isHw && _hw == null) return "HWiNFO is switched off in App settings → Sensors";
+                if (isLhm && _computer == null) return "the built-in library is switched off in App settings → Sensors";
                 return _hw != null ? $"not found (HWiNFO: {HwInfoState})" : "not found";
             }
         }
@@ -357,7 +357,7 @@ namespace FanLCD
         {
             Update(true);
             var sb = new StringBuilder();
-            sb.AppendLine($"Sensor sources: HWiNFO {(_hw != null ? "on" : "off")}, built-in library {(_computer != null ? "on" : "off")}{(_preferLibrary ? ", library first" : "")}   (Settings → App → Sensors)");
+            sb.AppendLine($"Sensor sources: HWiNFO {(_hw != null ? "on" : "off")}, built-in library {(_computer != null ? "on" : "off")}{(_preferLibrary ? ", library first" : "")}   (App settings → Sensors)");
             sb.AppendLine($"HWiNFO: {HwInfoState}");
             sb.AppendLine();
             sb.AppendLine("Aliases:");

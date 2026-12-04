@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-04)
+
+* **App settings** moved out of the tabs to a **wrench button** in the header (next to *System check*): startup, updates, sensor sources, tools and about apply to FanLCD as a whole, the tabs are for the selected screen. *← Back to screen settings* or clicking a screen returns.
+
 ## 1.2.0 (2026-12-04)
 
 * **Sensor sources** (Settings → App → Sensors): use HWiNFO, the built-in library (LibreHardwareMonitor) or **both at once**; each reading comes from whichever source has it, HWiNFO first unless you choose the built-in one first. Replaces the old single "Sensors from" choice; old settings carry over.

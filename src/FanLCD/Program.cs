@@ -311,7 +311,7 @@ namespace FanLCD
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add("Check for updates…", null, (s, e) => CheckForUpdates(true));
             _menu.Items.Add("Support FanLCD (Ko-fi)…", null, (s, e) => OpenUrl(AppInfo.SupportUrl));
-            _menu.Items.Add(new ToolStripMenuItem("More in Settings → App tab") { Enabled = false });
+            _menu.Items.Add(new ToolStripMenuItem("More in Settings → App settings") { Enabled = false });
             _menu.Items.Add("Exit", null, (s, e) => ExitThread());
         }
 

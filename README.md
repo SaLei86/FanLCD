@@ -232,14 +232,14 @@ The lasting fix is code signing; the project may apply for free open-source sign
 
 Download **`FanLCD-<version>-portable.zip`**, unblock it (Properties → Unblock), extract it to a normal folder
 (e.g. `C:\Tools\FanLCD`) and run `FanLCD.exe`. Nothing is added to Program Files, the Start menu, *Apps* or autostart;
-tick *Start FanLCD with Windows* in Settings → **App** if you want that. Settings still go to `C:\ProgramData\FanLCD\` and carry over to a later install.
+tick *Start FanLCD with Windows* in Settings → **App settings** if you want that. Settings still go to `C:\ProgramData\FanLCD\` and carry over to a later install.
 
 ### Updating
 
 **From the app (1.1 and later):** FanLCD checks GitHub about once a day and shows a tray note when a new version is out
-(or Settings → **App** → **Check for updates now**, or the tray menu). Click **Update now**: it downloads the setup, checks its SHA-256 checksum,
+(or Settings → **App settings** → **Check for updates now**, or the tray menu). Click **Update now**: it downloads the setup, checks its SHA-256 checksum,
 installs it with your current options and starts FanLCD again. Settings and themes are kept. **Skip this version** hides
-the note until the next release; Settings → **App** → **Check for updates automatically** turns the daily check off.
+the note until the next release; Settings → **App settings** → **Check for updates automatically** turns the daily check off.
 Portable copies show a link to the release page instead.
 
 **By hand:** download the new setup and run it; no need to exit FanLCD first. The setup asks the running FanLCD to close, replaces it,
@@ -272,7 +272,7 @@ With HWiNFO, FanLCD can show every sensor HWiNFO reads. HWiNFO has to share them
 4. On the **General / User Interface** tab, tick **Shared Memory Support** → **OK** → **OK**.
 5. *(Recommended)* *Sensor Settings → General → Polling Period*: **1000 ms** (or 500), click **Set**. HWiNFO only updates this often.
 6. *(Optional)* Let HWiNFO start with Windows (auto-start option in *Main Settings*).
-7. In FanLCD, Settings → **App** → **Sensors**: keep **HWiNFO** ticked (alone, or together with the built-in library). The header should show **HWiNFO: connected**.
+7. In FanLCD, Settings → **App settings** → **Sensors**: keep **HWiNFO** ticked (alone, or together with the built-in library). The header should show **HWiNFO: connected**.
    Click **Refresh** next to *Sensor* to reload the list.
 
 | FanLCD shows | Meaning |
@@ -323,7 +323,7 @@ Use the same sensor as an extra line to show its number too. FanLCD sees fans th
 | `mb.vrm` | Motherboard VRM / MOS temperature |
 | `psu.power`, `psu.in` | PSU output / input power. **HWiNFO only, and only with a PSU that reports to the PC** (see the note above). |
 
-Anything else: pick an `hwinfo:…` entry from the list, or use Settings → **App** → **List all sensors…**, which writes every sensor with its
+Anything else: pick an `hwinfo:…` entry from the list, or use Settings → **App settings** → **List all sensors…**, which writes every sensor with its
 exact name to `C:\ProgramData\FanLCD\sensors.txt`.
 
 ---
@@ -368,7 +368,7 @@ position works: front, top radiator, bottom, side, or mixed.
 * **FanLCD checks for Lian Li software at every start.** If L-Connect or a Lian Li service runs, a window lists them and offers
   **Close them now**: it stops the services (watcher services first, so they can't restart the others), closes the programs, and
   optionally sets the services to *Manual* so they don't start with Windows (undo in the Windows *Services* app). Nothing changes
-  unless you click. Run it any time from Settings → **App** → **Check for Lian Li software…**.
+  unless you click. Run it any time from Settings → **App settings** → **Check for Lian Li software…**.
 * **Closing L-Connect alone is not enough**: its services keep running. Stop the services (watcher first), then close the app.
 * **L-Connect may start itself again** after a reboot (autostart, and a watcher service that restarts its main service).
   Turn off its autostart (L-Connect's own setting and Task Manager → *Startup apps*) and set both services to *Manual*
@@ -390,11 +390,11 @@ position works: front, top radiator, bottom, side, or mixed.
 * **FanLCD doesn't touch fan speeds or lighting.** Use FanControl with the [FanControl.LianLi](https://github.com/lewisgibson/FanControl.LianLi) plugin, or your motherboard's software.
 * **Free HWiNFO** turns shared memory off every 12 hours; HWiNFO Pro doesn't. In *Auto* mode FanLCD falls back to its built-in sensors meanwhile.
 * **CPU sensors without HWiNFO** need the [PawnIO](https://pawnio.eu/) driver (installed with FanControl / LibreHardwareMonitor,
-  or `winget install PawnIO`). With only **HWiNFO** ticked under Settings → App → Sensors, FanLCD doesn't use that driver at all, which can help if an anti-cheat system objects to it.
+  or `winget install PawnIO`). With only **HWiNFO** ticked under Settings → App settings → Sensors, FanLCD doesn't use that driver at all, which can help if an anti-cheat system objects to it.
 * **Values update** at most as often as *Update every (ms)* (bottom bar) and HWiNFO's polling period allow.
 * **Your settings** are plain text in `C:\ProgramData\FanLCD\` (`FanLCD.ini`, `themes\`); copy the folder to back them up.
   The file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
-* **Privacy:** FanLCD collects nothing about you or your PC. Its only network request is the **update check**: about once a day it asks GitHub (api.github.com) which release is the latest. It downloads a new setup only when you click **Update now**, and checks it against the published SHA-256 checksum before installing. Turn the daily check off in Settings → **App** → *Check for updates automatically*. Other than that it only opens web pages when you click a link (help, Ko-fi, downloads).
+* **Privacy:** FanLCD collects nothing about you or your PC. Its only network request is the **update check**: about once a day it asks GitHub (api.github.com) which release is the latest. It downloads a new setup only when you click **Update now**, and checks it against the published SHA-256 checksum before installing. Turn the daily check off in Settings → **App settings** → *Check for updates automatically*. Other than that it only opens web pages when you click a link (help, Ko-fi, downloads).
 * **One copy at a time:** starting FanLCD while it runs just opens the settings of the running copy.
 
 ---
@@ -407,7 +407,7 @@ position works: front, top radiator, bottom, side, or mixed.
 | "Windows protected your PC" | Expected for a new, unsigned app; see [Why Windows warns](#why-windows-warns-about-fanlcd-smartscreen). |
 | "No fan screens found" | L-Connect or its service is running: tray → **Check for Lian Li software…** → **Close them now**. Also check the receiver/USB hub and fan power. FanLCD keeps looking every 10 s. |
 | Screens stop updating or show an old picture | Exit FanLCD from the tray and start it again. If that doesn't help, power-cycle the fans (shut down, or unplug the receiver for 10 s). |
-| A value shows `--` | The sensor wasn't found: check its name (Settings → **App** → **List all sensors…**) and, for `hwinfo:` sensors, the HWiNFO status. |
+| A value shows `--` | The sensor wasn't found: check its name (Settings → **App settings** → **List all sensors…**) and, for `hwinfo:` sensors, the HWiNFO status. |
 | PSU power (`psu.power`) shows `--` | Your PSU may not report to the PC at all, or another program holds it (FanControl **PSU** sensors, iCUE); see [the note](#hwinfo-sensors-recommended). |
 | Values update slowly | Lower *Update every (ms)* and HWiNFO's *Polling Period*. |
 | Picture is sideways | Set the screen's **Rotation** using **Identify screens**. |
@@ -418,7 +418,7 @@ position works: front, top radiator, bottom, side, or mixed.
 
 ## Uninstall
 
-Settings → **App** → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This closes FanLCD and removes the program,
+Settings → **App settings** → **Uninstall FanLCD…**, or *Windows Settings → Apps → FanLCD → Uninstall*. This closes FanLCD and removes the program,
 shortcuts and startup task. At the end you're asked whether to delete your settings and themes too.
 
 ---
@@ -514,5 +514,5 @@ Only the libraries marked *bundled* ship with FanLCD; **everything else is a sep
   System.Memory and related packages (MIT), all unmodified; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for licences and source links.
 * **Inno Setup** (by Jordan Russell and Martijn Laan) builds the setup program; its own licence applies to the setup engine.
 * **AI-generated code:** most of the code and text was written with an AI assistant (Anthropic's Claude) under human direction and testing.
-* **Privacy:** FanLCD collects no data. Its only network request is the optional daily update check against GitHub (Settings → App → *Check for updates automatically*).
+* **Privacy:** FanLCD collects no data. Its only network request is the optional daily update check against GitHub (Settings → App settings → *Check for updates automatically*).
 * **Donations** via Ko-fi are voluntary gifts and don't create any obligation to provide support, features or updates.

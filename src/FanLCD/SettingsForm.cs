@@ -59,7 +59,7 @@ namespace FanLCD
                         _restoreTheme = new Button { Text = "Restore default", AutoSize = true },
                         _renameTheme = new Button { Text = "Rename…", AutoSize = true },
                         _clearTheme = new Button { Text = "Clear slot", AutoSize = true };
-        // Sensor sources (App tab): any combination of HWiNFO and the built-in library.
+        // Sensor sources (App settings): any combination of HWiNFO and the built-in library.
         readonly CheckBox _sHw = new CheckBox { Text = "HWiNFO (shared memory)", AutoSize = true };
         readonly CheckBox _sLib = new CheckBox { Text = "Built-in library (LibreHardwareMonitor)", AutoSize = true };
         readonly CheckBox _sPreferLib = new CheckBox { Text = "when both have a reading, use the built-in one first", AutoSize = true };
@@ -78,6 +78,30 @@ namespace FanLCD
         static NumericUpDown Num() => new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 1, Width = 70 };
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
+
+        /// <summary>Small wrench drawn in code (no image files, follows the theme's text colour).</summary>
+        public static Bitmap WrenchIcon(Color c, int size = 18)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                float k = size / 18f;
+                using (var pen = new Pen(c, 3.2f * k) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                    g.DrawLine(pen, 3.5f * k, 14.5f * k, 10f * k, 8f * k);                   // handle
+                using (var br = new SolidBrush(c)) g.FillEllipse(br, 7.5f * k, 1.5f * k, 9f * k, 9f * k); // head
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;   // cut the jaw open
+                using (var clear = new SolidBrush(Color.Transparent))
+                {
+                    var st = g.Save();
+                    g.TranslateTransform(12f * k, 6f * k); g.RotateTransform(-45);
+                    g.FillRectangle(clear, -1.6f * k, -7f * k, 3.2f * k, 5.6f * k);
+                    g.FillEllipse(clear, -1.6f * k, -2.8f * k, 3.2f * k, 3.2f * k);
+                    g.Restore(st);
+                }
+            }
+            return bmp;
+        }
 
         /// <summary>Header status: red with a warning when HWiNFO is used but not delivering readings.</summary>
         void SetHwState(string st)
@@ -136,6 +160,8 @@ namespace FanLCD
 
         Palette _p;
         Panel[] _sections;
+        bool _appMode;
+        Action<bool> ShowApp;
 
         void BuildLayout()
         {
@@ -186,19 +212,23 @@ namespace FanLCD
             var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             identify.Click += (s, e) => _identify?.Invoke();
             var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var appBtn = new Button { Text = " App settings", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                                      Image = WrenchIcon(_p.Text), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText, Padding = new Padding(6, 0, 4, 0) };
+            appBtn.Click += (s, e) => ShowApp?.Invoke(!_appMode);
             check.Click += (s, e) => _systemCheck?.Invoke();
             _hwState.AutoSize = true; _hwState.Tag = "keep";
             _hwState.Click += (s, e) => { if (_hwState.Cursor == Cursors.Hand) _systemCheck?.Invoke(); }; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            header.Controls.AddRange(new Control[] { logo, title, tagline, support, identify, check, _hwState });
+            header.Controls.AddRange(new Control[] { logo, title, tagline, support, identify, check, appBtn, _hwState });
             tagline.SizeChanged += (s, e) => support.Location = new Point(tagline.Right + 16, 40);
             support.Location = new Point(tagline.Right + 16, 40);
             header.Resize += (s, e) =>
             {
                 identify.Location = new Point(header.Width - identify.Width - 18, 18);
                 check.Location = new Point(identify.Left - check.Width - 8, 18);
-                _hwState.Location = new Point(check.Left - _hwState.Width - 16, 24);
+                appBtn.Location = new Point(check.Left - appBtn.Width - 8, 18);
+                _hwState.Location = new Point(appBtn.Left - _hwState.Width - 16, 24);
             };
-            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(check.Left - _hwState.Width - 16, 24);
+            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(appBtn.Left - _hwState.Width - 16, 24);
 
             // ---- sidebar: screens ----
             var sidebar = new Panel { Dock = DockStyle.Left, Width = 250, BackColor = _p.Sidebar, Padding = new Padding(12, 8, 12, 12) };
@@ -295,7 +325,7 @@ namespace FanLCD
             Row(cScreen, "", Muted("Click Identify screens: each screen shows its number and an arrow.\nPick the rotation that makes the arrow point up on that fan."));
             Row(cScreen, "Brightness %", _bright);
 
-            // ---- App tab: everything that is also in the tray menu ----
+            // ---- App settings: everything that is also in the tray menu ----
             var cStart = new Card("Startup", _p);
             var startup = new CheckBox { Text = "Start FanLCD with Windows", AutoSize = true, Checked = Program.StartupInstalled() };
             startup.CheckedChanged += (s, e) =>
@@ -344,10 +374,29 @@ namespace FanLCD
             _sections = new[] { Section(cShow, cLines, cRing2, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen), Section(cStart, cUpd, cSensors, cTools, cAbout) };
             var center = new Panel { Dock = DockStyle.Fill, BackColor = _p.Window };
             foreach (var sec in _sections) center.Controls.Add(sec);
-            var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen", "App");
-            tabs.Selected += idx => { for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = k == idx; };
+            // Per-screen settings in tabs; app-wide settings (startup, updates, sensors, tools) open from the header button.
+            var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen");
+            int tabIndex = 0;
+            tabs.Selected += idx => { tabIndex = idx; for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = k == idx; };
+            var appBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(16, 10, 0, 0), BackColor = _p.Window, WrapContents = false, Visible = false };
+            var appTitle = new Label { Text = "App settings", AutoSize = true, Font = new Font("Segoe UI Semibold", 11f), Margin = new Padding(6, 2, 12, 0) };
+            var appNote = new Label { Text = "apply to FanLCD as a whole, not to one screen", AutoSize = true, Tag = "muted", Margin = new Padding(0, 6, 16, 0) };
+            var back = new LinkLabel { Text = "← Back to screen settings", AutoSize = true, Margin = new Padding(0, 6, 0, 0), LinkBehavior = LinkBehavior.HoverUnderline, Tag = "keep",
+                                       LinkColor = _p.Accent, ActiveLinkColor = _p.Accent };
+            back.LinkClicked += (s, e) => ShowApp(false);
+            appBar.Controls.AddRange(new Control[] { appTitle, appNote, back });
             center.Controls.Add(tabs);
+            center.Controls.Add(appBar);
             tabs.Select(0);
+            ShowApp = on =>
+            {
+                _appMode = on;
+                center.SuspendLayout();
+                tabs.Visible = !on; appBar.Visible = on;
+                for (int k = 0; k < _sections.Length; k++) _sections[k].Visible = on ? k == _sections.Length - 1 : k == tabIndex;
+                center.ResumeLayout();
+                appBtn.BackColor = on ? _p.Accent : _p.Card; appBtn.ForeColor = on ? _p.AccentText : _p.Text;
+            };
 
             // ---- preview ----
             var right = new Panel { Dock = DockStyle.Right, Width = 370, BackColor = _p.Window, Padding = new Padding(16, 16, 24, 16) };
@@ -440,7 +489,8 @@ namespace FanLCD
 
         void Wire()
         {
-            _list.SelectedIndexChanged += (s, e) => LoadScreen();
+            _list.SelectedIndexChanged += (s, e) => { LoadScreen(); ShowApp?.Invoke(false); };
+            _list.MouseDown += (s, e) => ShowApp?.Invoke(false);
             EventHandler changed = (s, e) => { if (!_loading) { StoreScreen(); _previewTimer.Stop(); _previewTimer.Start(); } };
             foreach (var c in new Control[] { _serial, _mode, _rotate, _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3 }) ((ComboBox)c).SelectedIndexChanged += changed;
             foreach (var c in new Control[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3, _label, _unit, _label2, _unit2, _label3, _unit3, _label4, _unit4, _position, _image }) c.TextChanged += changed;
