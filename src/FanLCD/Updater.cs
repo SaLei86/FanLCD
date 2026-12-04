@@ -98,6 +98,14 @@ namespace FanLCD
             throw first;
         }
 
+        /// <summary>True once CI has attached the checksums (uploaded last, so the setup is there too).
+        /// Uses the plain download link, not the API, so polling doesn't run into GitHub's API rate limit.</summary>
+        public static bool AssetsReady(Release r)
+        {
+            try { GetString($"{AppInfo.Website}/releases/download/{r.Tag}/SHA256SUMS.txt", false); return true; }
+            catch (WebException e) when (e.Status == WebExceptionStatus.ProtocolError) { return false; }
+        }
+
         /// <summary>Asks GitHub for the latest release. Returns it (newer or not); throws on network errors.</summary>
         public static Release Fetch()
         {
@@ -195,7 +203,8 @@ namespace FanLCD
     /// <summary>"A new version is available" window: what's new, Update now / Release page / Skip / Later.</summary>
     internal sealed class UpdateForm : Form
     {
-        readonly Updater.Release _r;
+        Updater.Release _r;
+        Timer _wait;
         readonly Label _status;
         readonly ProgressBar _bar;
         readonly Button _update;
@@ -234,8 +243,7 @@ namespace FanLCD
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = new Padding(0, 6, 0, 0) };
             row.Controls.AddRange(new Control[] { _update, page, skip, later });
             CancelButton = later;
-            if (Updater.Installed && r.SetupUrl == null)
-                _status.Text = "The setup file isn't on the release yet (it's added a few minutes after publishing). Try again shortly.";
+            if (Updater.Installed && (r.SetupUrl == null || r.SumsUrl == null)) WaitForSetup();
 
             _update.Click += async (s, e) => await DoUpdate();
             page.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(r.PageUrl) { UseShellExecute = true }); } catch { } };
@@ -254,6 +262,38 @@ namespace FanLCD
             Controls.Add(body);
             AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink; Padding = new Padding(0, 0, 20, 18);
             Ui.Style(this, p);
+        }
+
+        /// <summary>A fresh release gets its setup a few minutes after publishing: look again every 5 s and
+        /// enable "Update now" as soon as it's there.</summary>
+        void WaitForSetup()
+        {
+            int tries = 0; bool busy = false;
+            _status.Text = "The setup file is still being built (it's added a few minutes after publishing). Update now turns on by itself when it's ready.";
+            _wait = new Timer { Interval = 5000 };
+            _wait.Tick += async (s, e) =>
+            {
+                if (busy) return;
+                busy = true; tries++;
+                try
+                {
+                    var fresh = await Task.Run(() => Updater.AssetsReady(_r) ? Updater.Fetch() : null);
+                    if (IsDisposed) return;
+                    if (fresh != null && fresh.Version >= _r.Version && fresh.SetupUrl != null && fresh.SumsUrl != null)
+                    {
+                        _wait.Stop();
+                        _r = fresh;
+                        _update.Enabled = true;
+                        _status.Text = "The setup is ready.";
+                        _update.Focus();
+                    }
+                    else if (tries >= 180) { _wait.Stop(); _status.Text = "The setup still isn't on the release after 15 minutes. Try Check for updates later."; }
+                }
+                catch { /* network hiccup: try again next tick */ }
+                finally { busy = false; }
+            };
+            _wait.Start();
+            FormClosed += (s, e) => _wait?.Dispose();
         }
 
         async Task DoUpdate()

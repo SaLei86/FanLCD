@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3 (2026-12-04)
+
+* Update window: when a release is so new that its setup isn't attached yet, FanLCD looks again every 5 seconds and turns **Update now** on by itself as soon as the setup is ready.
+
 ## 1.2.2 (2026-12-04)
 
 * **Tidier header:** status as two short lines with a dot (HWiNFO, FanControl). **Red only when a program is installed but not running or not working** (HWiNFO shared memory off); a program you don't have or don't use isn't flagged. Click a red line for the system check.
