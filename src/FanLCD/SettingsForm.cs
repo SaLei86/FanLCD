@@ -223,6 +223,15 @@ namespace FanLCD
             title.SizeChanged += (s, e) => version.Location = new Point(title.Right + 2, 19);
             version.Location = new Point(title.Right + 2, 19);
             var tagline = new Label { Text = AppInfo.Tagline, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
+            // Support link: quiet by default (muted, like the version), warms up only on hover. No pop-ups, no nagging.
+            var support = new LinkLabel { Text = "♥ Support", AutoSize = true, Tag = "keep", LinkBehavior = LinkBehavior.HoverUnderline,
+                                          LinkColor = _p.Muted, ActiveLinkColor = Color.FromArgb(0xFF, 0x5E, 0x5B), Cursor = Cursors.Hand };
+            support.MouseEnter += (s, e) => support.LinkColor = Color.FromArgb(0xFF, 0x5E, 0x5B);
+            support.MouseLeave += (s, e) => support.LinkColor = _p.Muted;
+            support.LinkClicked += (s, e) => OpenLink(AppInfo.SupportUrl);
+            _tip.SetToolTip(support, "FanLCD is free. If it's useful to you, you can buy me a coffee on Ko-fi.");
+            void PlaceSupport() => support.Location = new Point(version.Right + 8, 19);
+            version.SizeChanged += (s, e) => PlaceSupport(); version.LocationChanged += (s, e) => PlaceSupport(); PlaceSupport();
             var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             identify.Click += (s, e) => _identify?.Invoke();
             var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
@@ -236,7 +245,7 @@ namespace FanLCD
                 l.Click += (s, e) => { if (((StatusLine)s).Current == StatusLine.State.Problem) _systemCheck?.Invoke(); };
                 l.SizeChanged += (s, e) => PlaceStatus();
             }
-            header.Controls.AddRange(new Control[] { logo, title, version, tagline, identify, check, appBtn, _hwState, _fcState });
+            header.Controls.AddRange(new Control[] { logo, title, version, support, tagline, identify, check, appBtn, _hwState, _fcState });
             void PlaceStatus()
             {
                 // two short lines stacked right of the tagline, left of the buttons

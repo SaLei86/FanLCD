@@ -242,7 +242,13 @@ namespace FanLCD
             skip.Click += (s, e) => { Updater.Skip(r); Close(); };
             later.Click += (s, e) => Close(); // the window is not modal, so DialogResult alone does not close it
             var body = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Location = new Point(20, 16), BackColor = Color.Transparent };
-            body.Controls.AddRange(new Control[] { title, info, _status, _bar, row });
+            // The one moment we mention support: someone is choosing to update, so the app is clearly useful to them.
+            var thanks = new LinkLabel { Text = "FanLCD is free. If it's useful to you, you can ♥ support it on Ko-fi.", AutoSize = true, Margin = new Padding(0, 10, 0, 0),
+                                         LinkColor = p.Muted, ActiveLinkColor = Color.FromArgb(0xFF, 0x5E, 0x5B), ForeColor = p.Muted, LinkBehavior = LinkBehavior.HoverUnderline };
+            int at = thanks.Text.IndexOf("♥");
+            thanks.LinkArea = new LinkArea(at, thanks.Text.Length - at - 1);
+            thanks.LinkClicked += (s, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppInfo.SupportUrl) { UseShellExecute = true }); } catch { } };
+            body.Controls.AddRange(new Control[] { title, info, _status, _bar, row, thanks });
             Controls.Add(body);
             AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink; Padding = new Padding(0, 0, 20, 18);
             Ui.Style(this, p);

@@ -3,7 +3,7 @@
 ## 1.2.2 (2026-12-04)
 
 * **Tidier header:** status as two short lines with a dot (HWiNFO, FanControl). **Red only when a program is installed but not running or not working** (HWiNFO shared memory off); a program you don't have or don't use isn't flagged. Click a red line for the system check.
-* The Ko-fi link left the header; it stays under App settings → About and in the tray menu.
+* **Support link toned down:** a small grey "♥ Support" next to the version that only turns red when you point at it, plus one quiet line in the update window. No pop-ups. Also under App settings → About and in the tray menu.
 * App settings → Sensors: options and notes wrap instead of running off the card.
 
 ## 1.2.1 (2026-12-04)
