@@ -13,7 +13,7 @@ namespace FanLCD
     internal sealed class SettingsForm : Form
     {
         readonly AppSettings _settings;
-        readonly SensorHub _sensors;
+        SensorHub _sensors;
         readonly HashSet<string> _connected;
         readonly Action _identify, _applied, _systemCheck;
         readonly AppActions _app;
@@ -595,6 +595,15 @@ namespace FanLCD
                 c.Text = text;
             }
             _loading = was;
+        }
+
+        /// <summary>After Save && apply changed the sensor sources, the app builds a new sensor hub: list its sensors.</summary>
+        public void UseSensors(SensorHub hub)
+        {
+            if (hub == null || ReferenceEquals(hub, _sensors)) return;
+            _sensors = hub;
+            _hwUp = false;
+            RefreshSensors();
         }
 
         void RefreshSensors()
