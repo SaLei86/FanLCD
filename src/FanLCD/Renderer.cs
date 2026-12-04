@@ -182,6 +182,18 @@ namespace FanLCD
             }
         }
 
+        /// <summary>An extra ring, drawn like the main one (blocks, rainbow, warn/crit colours, glow) with its own style.</summary>
+        static void ExtraRing(Graphics g, ScreenSettings rs, RectangleF rect, float? value)
+        {
+            double v = value ?? rs.Min;
+            double frac = value.HasValue ? Math.Max(0, Math.Min(1, (v - rs.Min) / Math.Max(1e-6, rs.Max - rs.Min))) : 0;
+            if (rs.Segments > 0) { SegmentRing(g, rs, rect, frac); return; }
+            var cap = rs.FlatEnds ? LineCap.Flat : LineCap.Round;
+            using (var trk = new Pen(rs.Track, rs.Thickness) { StartCap = cap, EndCap = cap })
+                g.DrawArc(trk, rect, 135, 270);
+            if (frac > 0.002) ValueArc(g, rs, rect, frac, ValueColor(rs, v));
+        }
+
         static void ValueArc(Graphics g, ScreenSettings s, RectangleF rect, double frac, Color color)
         {
             var cap = s.FlatEnds ? LineCap.Flat : LineCap.Round;
@@ -307,13 +319,7 @@ namespace FanLCD
                         float t2 = Math.Max(6, thickness * 0.38f);
                         float inset = thickness / 2 + (s.Ticks ? 26 : 10) + t2 / 2;
                         var r2 = RectangleF.Inflate(rect, -inset, -inset);
-                        float? rv = extra != null && extra.Length > 3 ? extra[3] : null;
-                        double f2 = rv.HasValue ? Math.Max(0, Math.Min(1, (rv.Value - s.Ring2Min) / Math.Max(1e-6, s.Ring2Max - s.Ring2Min))) : 0;
-                        using (var trk = new Pen(Color.FromArgb(90, s.Track), t2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            g.DrawArc(trk, r2, 135, 270);
-                        if (f2 > 0.002)
-                            using (var pen = new Pen(s.Ring2Color, t2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                g.DrawArc(pen, r2, 135, (float)(270 * f2));
+                        ExtraRing(g, s.ForRing(2, t2), r2, extra != null && extra.Length > 3 ? extra[3] : null);
                         ring2Room = t2 + (s.Ticks ? 4 : 10);
                     }
 
@@ -324,13 +330,7 @@ namespace FanLCD
                         float t3 = Math.Max(5, Math.Min(14, thickness * 0.38f));
                         float R = Math.Min(W, H) / 2f - 2 - t3 / 2;
                         var r3 = new RectangleF(W / 2f - R, H / 2f - R, 2 * R, 2 * R);
-                        float? ov = extra != null && extra.Length > 4 ? extra[4] : null;
-                        double f3 = ov.HasValue ? Math.Max(0, Math.Min(1, (ov.Value - s.Ring3Min) / Math.Max(1e-6, s.Ring3Max - s.Ring3Min))) : 0;
-                        using (var trk = new Pen(Color.FromArgb(90, s.Track), t3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            g.DrawArc(trk, r3, 135, 270);
-                        if (f3 > 0.002)
-                            using (var pen = new Pen(s.Ring3Color, t3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                g.DrawArc(pen, r3, 135, (float)(270 * f3));
+                        ExtraRing(g, s.ForRing(3, t3), r3, extra != null && extra.Length > 4 ? extra[4] : null);
                     }
 
                     // Extra lines (2nd..4th reading). Layout adapts to how many there are.

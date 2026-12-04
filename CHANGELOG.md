@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-12-04)
+
+* **Units fill in by themselves** from the sensor (°C, %, W, V, A, RPM, MHz, GB…), for the main value and every extra line. Tick **own** next to a unit to type your own instead.
+* **Extra rings styled like the main ring:** each inner / outer ring now has warn / crit colours with its own levels, blocks, flat ends, glow and rainbow.
+* Memory sizes from the built-in library (`ram.used`, `gpu.vram`) show in GB instead of bytes.
+
 ## 1.3.6 (2026-12-04)
 
 * Settings window opens right away: the full sensor list (which reads all hardware) loads in the background after the window shows.

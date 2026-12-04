@@ -165,12 +165,68 @@ namespace FanLCD
         {
             if (_computer == null) return null;
             if (ClinkKey(key) is string cid) return _clink?.Get(cid);
+            var s = LibSensor(key);
+            if (s?.Value == null) return null;
+            // Newer library versions report memory sizes in bytes: show those as GB.
+            if (s.SensorType == SensorType.Data && s.Value > 1e5f) return s.Value / 1e9f;
+            return s.Value;
+        }
+
+        ISensor LibSensor(string key)
+        {
             if (!_resolved.TryGetValue(key, out var s) || s == null)
             {
                 s = Resolve(key);
                 _resolved[key] = s;
             }
-            return s?.Value;
+            return s;
+        }
+
+        /// <summary>Unit of a reading, from whichever source supplies it ("°C", "%", "W", "RPM"…), or null if unknown.</summary>
+        public string Unit(string key)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return null;
+            key = key.Trim();
+            lock (_sync)
+            {
+                bool isHw = key.StartsWith("hwinfo:", StringComparison.OrdinalIgnoreCase), isLhm = key.StartsWith("/");
+                string Hw()
+                {
+                    if (_hw == null || isLhm) return null;
+                    var rd = HwLookup(key, out double scale);
+                    return rd == null ? null : scale != 1 ? "GB" : rd.Unit;
+                }
+                string Lib()
+                {
+                    if (_computer == null || isHw) return null;
+                    if (ClinkKey(key) is string cid)
+                        return _clink == null ? null : CorsairLinkPsu.Sensors.FirstOrDefault(x => x.id == cid).unit;
+                    var sn = LibSensor(key);
+                    if (sn == null) return null;
+                    switch (sn.SensorType)
+                    {
+                        case SensorType.Temperature: return "°C";
+                        case SensorType.Load: case SensorType.Control: case SensorType.Level: case SensorType.Humidity: return "%";
+                        case SensorType.Power: return "W";
+                        case SensorType.Voltage: return "V";
+                        case SensorType.Current: return "A";
+                        case SensorType.Clock: return "MHz";
+                        case SensorType.Frequency: return "Hz";
+                        case SensorType.Fan: return "RPM";
+                        case SensorType.Flow: return "L/h";
+                        case SensorType.Data: return "GB";
+                        case SensorType.Throughput: return "B/s";
+                        case SensorType.Noise: return "dBA";
+                        default: return null;
+                    }
+                }
+                // same source order as Value()
+                if (isHw) return Hw();
+                if (isLhm) return Lib();
+                bool libFirst = _preferLibrary;
+                if (libFirst) return LibValue(key) != null ? Lib() : Hw();
+                return HwValue(key) != null ? Hw() : Lib();
+            }
         }
 
         // ---------------- HWiNFO ----------------

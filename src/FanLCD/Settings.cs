@@ -60,6 +60,15 @@ namespace FanLCD
         public string Ring3Sensor = "";                 // outer ring, along the screen edge
         public double Ring3Min = 0, Ring3Max = 2000;
         public Color Ring3Color = Color.FromArgb(0xFF, 0xB7, 0x4D);
+        // Extra rings get the same styling as the main ring: warn/crit colours, rainbow, blocks, flat ends, glow.
+        public bool Ring2Levels, Ring3Levels;                 // colour by warn/crit levels
+        public double Ring2Warn = 1500, Ring2Crit = 1800, Ring3Warn = 1500, Ring3Crit = 1800;
+        public Color Ring2WarnColor = Color.FromArgb(0xFF, 0xB0, 0x20), Ring2CritColor = Color.FromArgb(0xFF, 0x40, 0x40);
+        public Color Ring3WarnColor = Color.FromArgb(0xFF, 0xB0, 0x20), Ring3CritColor = Color.FromArgb(0xFF, 0x40, 0x40);
+        public bool Ring2Rainbow, Ring3Rainbow, Ring2Flat, Ring3Flat, Ring2Glow, Ring3Glow;
+        public int Ring2Segments, Ring3Segments;
+        // Units: filled in from the sensor unless "custom" is ticked.
+        public bool UnitCustom, Unit2Custom, Unit3Custom, Unit4Custom;
         public string Sensor2 = "";
         public string Label2 = "";
         public string Unit2 = "";
@@ -102,12 +111,49 @@ namespace FanLCD
 
         public ScreenSettings Clone() => (ScreenSettings)MemberwiseClone();
 
+        /// <summary>The look of extra ring 2 (inner) or 3 (outer) as a ScreenSettings, so it is drawn by the same code as the main ring.</summary>
+        public ScreenSettings ForRing(int n, float thickness)
+        {
+            var r = Clone();
+            bool two = n == 2;
+            r.Thickness = thickness;
+            r.Min = two ? Ring2Min : Ring3Min; r.Max = two ? Ring2Max : Ring3Max;
+            r.Accent = two ? Ring2Color : Ring3Color;
+            bool levels = two ? Ring2Levels : Ring3Levels;
+            r.Warn = levels ? (two ? Ring2Warn : Ring3Warn) : double.MaxValue / 4;
+            r.Crit = levels ? (two ? Ring2Crit : Ring3Crit) : double.MaxValue / 2;
+            r.WarnColor = two ? Ring2WarnColor : Ring3WarnColor; r.CritColor = two ? Ring2CritColor : Ring3CritColor;
+            r.Rainbow = two ? Ring2Rainbow : Ring3Rainbow;
+            r.Segments = two ? Ring2Segments : Ring3Segments;
+            r.FlatEnds = two ? Ring2Flat : Ring3Flat;
+            r.Glow = two ? Ring2Glow : Ring3Glow;
+            r.Track = Color.FromArgb(110, Track);
+            return r;
+        }
+
+        /// <summary>A copy with the units of non-custom readings filled in from the sensors.</summary>
+        public ScreenSettings WithUnits(Func<string, string> unitOf)
+        {
+            if (unitOf == null) return this;
+            var r = Clone();
+            string U(string sensor, string own, bool custom) => custom || string.IsNullOrEmpty(sensor) ? own : (unitOf(sensor) ?? own);
+            r.Unit = U(Sensor, Unit, UnitCustom);
+            r.Unit2 = U(Sensor2, Unit2, Unit2Custom);
+            r.Unit3 = U(Sensor3, Unit3, Unit3Custom);
+            r.Unit4 = U(Sensor4, Unit4, Unit4Custom);
+            return r;
+        }
+
         /// <summary>Copies everything about the look (theme, colours, ring style, brightness) but not
         /// what the screen shows (mode, sensors, titles, ranges, picture) or how it is mounted (rotation).</summary>
         public void CopyLookFrom(ScreenSettings o)
         {
             Theme = o.Theme;
-            Ring2Color = o.Ring2Color; Ring3Color = o.Ring3Color; Accent = o.Accent; WarnColor = o.WarnColor; CritColor = o.CritColor; Text = o.Text; Track = o.Track;
+            Ring2Color = o.Ring2Color; Ring3Color = o.Ring3Color;
+            Ring2Levels = o.Ring2Levels; Ring3Levels = o.Ring3Levels; Ring2WarnColor = o.Ring2WarnColor; Ring2CritColor = o.Ring2CritColor;
+            Ring3WarnColor = o.Ring3WarnColor; Ring3CritColor = o.Ring3CritColor; Ring2Rainbow = o.Ring2Rainbow; Ring3Rainbow = o.Ring3Rainbow;
+            Ring2Flat = o.Ring2Flat; Ring3Flat = o.Ring3Flat; Ring2Glow = o.Ring2Glow; Ring3Glow = o.Ring3Glow;
+            Ring2Segments = o.Ring2Segments; Ring3Segments = o.Ring3Segments; Accent = o.Accent; WarnColor = o.WarnColor; CritColor = o.CritColor; Text = o.Text; Track = o.Track;
             Bg1 = o.Bg1; Bg2 = o.Bg2; Thickness = o.Thickness; Glow = o.Glow; Rainbow = o.Rainbow;
             Segments = o.Segments; Ticks = o.Ticks; FlatEnds = o.FlatEnds; LineScale = o.LineScale; LinesBold = o.LinesBold;
             TitleBold = o.TitleBold; UnitBold = o.UnitBold;
@@ -192,6 +238,20 @@ namespace FanLCD
                 sc.Ring3Min = Dbl(d, "ring3_min", 0);
                 sc.Ring3Max = Dbl(d, "ring3_max", 2000);
                 sc.Ring3Color = Col(d, "ring3_color", sc.Ring3Color);
+                foreach (int rn in new[] { 2, 3 })
+                {
+                    string k = "ring" + rn + "_";
+                    bool lv = Bool(d, k + "levels", false); double w = Dbl(d, k + "warn", 1500), c = Dbl(d, k + "crit", 1800);
+                    Color wc = Col(d, k + "warn_color", sc.Ring2WarnColor), cc = Col(d, k + "crit_color", sc.Ring2CritColor);
+                    bool rb = Bool(d, k + "rainbow", false), fl = Bool(d, k + "flat_ends", false), gl = Bool(d, k + "glow", false);
+                    int sg = (int)Dbl(d, k + "segments", 0);
+                    if (rn == 2) { sc.Ring2Levels = lv; sc.Ring2Warn = w; sc.Ring2Crit = c; sc.Ring2WarnColor = wc; sc.Ring2CritColor = cc; sc.Ring2Rainbow = rb; sc.Ring2Flat = fl; sc.Ring2Glow = gl; sc.Ring2Segments = sg; }
+                    else { sc.Ring3Levels = lv; sc.Ring3Warn = w; sc.Ring3Crit = c; sc.Ring3WarnColor = wc; sc.Ring3CritColor = cc; sc.Ring3Rainbow = rb; sc.Ring3Flat = fl; sc.Ring3Glow = gl; sc.Ring3Segments = sg; }
+                }
+                sc.UnitCustom = Bool(d, "unit_custom", false);
+                sc.Unit2Custom = Bool(d, "unit2_custom", false);
+                sc.Unit3Custom = Bool(d, "unit3_custom", false);
+                sc.Unit4Custom = Bool(d, "unit4_custom", false);
                 sc.Sensor2 = Str(d, "sensor2", "");
                 sc.Label2 = Str(d, "label2", "");
                 sc.Unit2 = Str(d, "unit2", "");
@@ -300,6 +360,23 @@ namespace FanLCD
                 sb.AppendLine($"ring3_min = {sc.Ring3Min.ToString(CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"ring3_max = {sc.Ring3Max.ToString(CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"ring3_color = {Hex(sc.Ring3Color)}");
+                foreach (int rn in new[] { 2, 3 })
+                {
+                    bool two = rn == 2; string k = "ring" + rn + "_";
+                    sb.AppendLine($"{k}levels = {((two ? sc.Ring2Levels : sc.Ring3Levels) ? "true" : "false")}");
+                    sb.AppendLine($"{k}warn = {(two ? sc.Ring2Warn : sc.Ring3Warn).ToString(CultureInfo.InvariantCulture)}");
+                    sb.AppendLine($"{k}crit = {(two ? sc.Ring2Crit : sc.Ring3Crit).ToString(CultureInfo.InvariantCulture)}");
+                    sb.AppendLine($"{k}warn_color = {Hex(two ? sc.Ring2WarnColor : sc.Ring3WarnColor)}");
+                    sb.AppendLine($"{k}crit_color = {Hex(two ? sc.Ring2CritColor : sc.Ring3CritColor)}");
+                    sb.AppendLine($"{k}rainbow = {((two ? sc.Ring2Rainbow : sc.Ring3Rainbow) ? "true" : "false")}");
+                    sb.AppendLine($"{k}segments = {(two ? sc.Ring2Segments : sc.Ring3Segments)}");
+                    sb.AppendLine($"{k}flat_ends = {((two ? sc.Ring2Flat : sc.Ring3Flat) ? "true" : "false")}");
+                    sb.AppendLine($"{k}glow = {((two ? sc.Ring2Glow : sc.Ring3Glow) ? "true" : "false")}");
+                }
+                sb.AppendLine($"unit_custom = {(sc.UnitCustom ? "true" : "false")}");
+                sb.AppendLine($"unit2_custom = {(sc.Unit2Custom ? "true" : "false")}");
+                sb.AppendLine($"unit3_custom = {(sc.Unit3Custom ? "true" : "false")}");
+                sb.AppendLine($"unit4_custom = {(sc.Unit4Custom ? "true" : "false")}");
                 sb.AppendLine($"sensor2 = {sc.Sensor2}");
                 sb.AppendLine($"label2 = {sc.Label2}");
                 sb.AppendLine($"unit2 = {sc.Unit2}");

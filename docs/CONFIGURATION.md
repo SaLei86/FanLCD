@@ -69,6 +69,13 @@ One section per screen.
 | `ring3_sensor` | Outer ring along the screen edge (empty = none) |
 | `ring3_min`, `ring3_max` | Range of the outer ring |
 | `ring3_color` | `#RRGGBB` colour of the outer ring |
+| `ring2_levels`, `ring3_levels` | `true` = colour the ring by its warn / crit levels |
+| `ring2_warn`, `ring2_crit`, `ring3_warn`, `ring3_crit` | Levels for those colours |
+| `ring2_warn_color`, `ring2_crit_color`, `ring3_…` | `#RRGGBB` warn / crit colours of the extra rings |
+| `ring2_rainbow`, `ring3_rainbow` | Rainbow sweep instead of a single colour |
+| `ring2_segments`, `ring3_segments` | Number of blocks (0 = smooth) |
+| `ring2_flat_ends`, `ring2_glow` (and `ring3_…`) | Square ends / glow |
+| `unit_custom`, `unit2_custom` … `unit4_custom` | `false` (default) = unit comes from the sensor; `true` = use the `unit…` text as typed |
 | `lines_bold` | `true` / `false`: values of the extra lines in bold |
 | `title_bold`, `unit_bold` | `true` / `false`: main title / unit in bold |
 | `label2_bold` … `label4_bold`, `unit2_bold` … `unit4_bold` | `true` / `false`: an extra line's title / unit in bold |

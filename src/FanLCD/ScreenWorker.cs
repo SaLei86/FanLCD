@@ -147,7 +147,7 @@ namespace FanLCD
                     var v4 = string.IsNullOrEmpty(s.Sensor4) ? null : _sensors.Value(s.Sensor4);
                     var r2 = string.IsNullOrEmpty(s.Ring2Sensor) ? null : _sensors.Value(s.Ring2Sensor);
                     var r3 = string.IsNullOrEmpty(s.Ring3Sensor) ? null : _sensors.Value(s.Ring3Sensor);
-                    _dev.ShowJpeg(Renderer.Gauge(s, v, new[] { v2, v3, v4, r2, r3 }, bg, _app.JpegQuality));
+                    _dev.ShowJpeg(Renderer.Gauge(s.WithUnits(_sensors.Unit), v, new[] { v2, v3, v4, r2, r3 }, bg, _app.JpegQuality));
                     frames++;
                     if (rate.ElapsedMilliseconds >= 10000)
                     {
