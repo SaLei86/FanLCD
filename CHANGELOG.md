@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7 (2026-12-04)
+
+* Update: right after a release is published, GitHub's download servers can answer "404 Not Found" for a minute or so. FanLCD now waits and tries again (every 5 s, up to 2 minutes) instead of failing.
+
 ## 1.2.6 (2026-12-04)
 
 * Update window: **Update now** really turns on when the setup arrives. It used to ask GitHub's API again, which can answer from a cache without the files for a while; now it uses the download links directly.

@@ -317,7 +317,21 @@ namespace FanLCD
             try
             {
                 var progress = new Action<int>(pc => { try { BeginInvoke((Action)(() => { _bar.Value = Math.Max(0, Math.Min(100, pc)); })); } catch { } });
-                string path = await Task.Run(() => Updater.Download(_r, progress));
+                // Right after publishing, GitHub's download servers can answer 404 for up to a minute or so
+                // even though the release lists the file. Wait and try again instead of failing.
+                string path = null;
+                for (int attempt = 1; path == null; attempt++)
+                {
+                    try { path = await Task.Run(() => Updater.Download(_r, progress)); }
+                    catch (WebException wex) when (attempt < 24 && (wex.Response as HttpWebResponse)?.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        if (attempt == 1) Log.Info("Update download: 404 right after publishing, retrying every 5 s");
+                        _status.Text = "GitHub is still distributing the new setup (it was just published). Trying again…";
+                        await Task.Delay(5000);
+                        if (IsDisposed) return;
+                        _status.Text = "Downloading…";
+                    }
+                }
                 _status.Text = "Verified. Installing… FanLCD will close and start again.";
                 Refresh();
                 Updater.RunSetup(path); // the setup closes this FanLCD itself (--exit), then starts the new one
