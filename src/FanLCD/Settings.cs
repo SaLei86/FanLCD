@@ -119,8 +119,17 @@ namespace FanLCD
         public int UpdateMs = 1000;
         public int JpegQuality = 90;
         public string GpuHint = "";
-        public bool Motherboard = false;
-        public SensorSource Source = SensorSource.Auto;
+        public bool Motherboard = false;           // built-in library: motherboard chips (fan headers, VRM, …)
+        public bool UseHwInfo = true;              // read HWiNFO's shared memory
+        public bool UseLibrary = true;             // built-in library (LibreHardwareMonitor)
+        public bool PreferLibrary = false;         // both on: try the library first (else HWiNFO first)
+        public bool LibCpu = true, LibGpu = true, LibMemory = true, LibStorage = false, LibPsu = false, LibControllers = false;
+
+        /// <summary>Summary of the selection (kept for the system check and older code).</summary>
+        public SensorSource Source => UseHwInfo && UseLibrary ? SensorSource.Auto : UseHwInfo ? SensorSource.HwInfo : SensorSource.Lhm;
+
+        /// <summary>Anything that needs the sensor readers rebuilt when it changes.</summary>
+        public string SensorKey => string.Join(",", GpuHint, Motherboard, UseHwInfo, UseLibrary, PreferLibrary, LibCpu, LibGpu, LibMemory, LibStorage, LibPsu, LibControllers);
         public bool Verbose = false;
         public List<ScreenSettings> Screens = new List<ScreenSettings>();
         public string FilePath;
@@ -139,12 +148,18 @@ namespace FanLCD
             s.JpegQuality = Int(g, "jpeg_quality", 90, 50, 100);
             s.GpuHint = Str(g, "gpu", "");
             s.Motherboard = Bool(g, "motherboard_sensors", false);
-            switch (Str(g, "sensor_source", "auto").ToLowerInvariant())
-            {
-                case "hwinfo": s.Source = SensorSource.HwInfo; break;
-                case "lhm": case "librehardwaremonitor": s.Source = SensorSource.Lhm; break;
-                default: s.Source = SensorSource.Auto; break;
-            }
+            // Older files have one "sensor_source" choice; newer ones say which sources are on.
+            string legacy = Str(g, "sensor_source", "auto").ToLowerInvariant();
+            s.UseHwInfo = Bool(g, "sensors_hwinfo", legacy != "lhm" && legacy != "librehardwaremonitor");
+            s.UseLibrary = Bool(g, "sensors_library", legacy != "hwinfo");
+            if (!s.UseHwInfo && !s.UseLibrary) s.UseLibrary = true;
+            s.PreferLibrary = Bool(g, "prefer_library", false);
+            s.LibCpu = Bool(g, "library_cpu", true);
+            s.LibGpu = Bool(g, "library_gpu", true);
+            s.LibMemory = Bool(g, "library_memory", true);
+            s.LibStorage = Bool(g, "library_storage", false);
+            s.LibPsu = Bool(g, "library_psu", false);
+            s.LibControllers = Bool(g, "library_controllers", false);
             s.Verbose = Bool(g, "debug_log", false);
 
             foreach (var kv in ini.Sections.Where(k => k.Key.StartsWith("screen", StringComparison.OrdinalIgnoreCase)).OrderBy(k => k.Key))
@@ -227,7 +242,8 @@ namespace FanLCD
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("# FanLCD settings (written by the settings window; hand edits are fine too).");
             sb.AppendLine("# Sensors: " + string.Join(" ", SensorHub.Aliases) + ", hwinfo:<sensor>|<label> or /identifiers from List sensors.");
-            sb.AppendLine("# sensor_source: auto (HWiNFO when it is running, else built-in), hwinfo, lhm (built-in only).");
+            sb.AppendLine("# sensors_hwinfo / sensors_library: which sensor sources to use (both = HWiNFO first, then built-in; prefer_library flips it).");
+            sb.AppendLine("# library_*: which hardware the built-in library (LibreHardwareMonitor) reads. motherboard_sensors = its motherboard group.");
             sb.AppendLine("# Modes: gauge clock image gif test off. Colors: #RRGGBB");
             sb.AppendLine();
             sb.AppendLine("[general]");
@@ -235,7 +251,16 @@ namespace FanLCD
             sb.AppendLine($"jpeg_quality = {JpegQuality}");
             sb.AppendLine($"gpu = {GpuHint}");
             sb.AppendLine($"motherboard_sensors = {(Motherboard ? "true" : "false")}");
-            sb.AppendLine($"sensor_source = {Source.ToString().ToLowerInvariant()}");
+            string B(bool v) => v ? "true" : "false";
+            sb.AppendLine($"sensors_hwinfo = {B(UseHwInfo)}");
+            sb.AppendLine($"sensors_library = {B(UseLibrary)}");
+            sb.AppendLine($"prefer_library = {B(PreferLibrary)}");
+            sb.AppendLine($"library_cpu = {B(LibCpu)}");
+            sb.AppendLine($"library_gpu = {B(LibGpu)}");
+            sb.AppendLine($"library_memory = {B(LibMemory)}");
+            sb.AppendLine($"library_storage = {B(LibStorage)}");
+            sb.AppendLine($"library_psu = {B(LibPsu)}");
+            sb.AppendLine($"library_controllers = {B(LibControllers)}");
             sb.AppendLine($"debug_log = {(Verbose ? "true" : "false")}");
             int n = 1;
             foreach (var sc in Screens)

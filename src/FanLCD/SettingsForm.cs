@@ -57,7 +57,14 @@ namespace FanLCD
                         _restoreTheme = new Button { Text = "Restore default", AutoSize = true },
                         _renameTheme = new Button { Text = "Rename…", AutoSize = true },
                         _clearTheme = new Button { Text = "Clear slot", AutoSize = true };
-        readonly ComboBox _source = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230 };
+        // Sensor sources (App tab): any combination of HWiNFO and the built-in library.
+        readonly CheckBox _sHw = new CheckBox { Text = "HWiNFO (shared memory)", AutoSize = true };
+        readonly CheckBox _sLib = new CheckBox { Text = "Built-in library (LibreHardwareMonitor)", AutoSize = true };
+        readonly CheckBox _sPreferLib = new CheckBox { Text = "when both have a reading, use the built-in one first", AutoSize = true };
+        readonly CheckBox _sCpu = new CheckBox { Text = "CPU", AutoSize = true }, _sGpu = new CheckBox { Text = "GPU", AutoSize = true },
+            _sMem = new CheckBox { Text = "memory", AutoSize = true }, _sMb = new CheckBox { Text = "motherboard", AutoSize = true },
+            _sStorage = new CheckBox { Text = "drives", AutoSize = true }, _sPsu = new CheckBox { Text = "PSU", AutoSize = true },
+            _sCtl = new CheckBox { Text = "controllers", AutoSize = true };
         readonly Label _hwState = new Label { AutoSize = true, Margin = new Padding(6, 7, 2, 3), ForeColor = Color.DimGray };
         readonly PictureBox _preview = new PictureBox { Width = 300, Height = 300, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Black };
         readonly Label _reading = new Label { AutoSize = false, Width = 300, Height = 110 };
@@ -98,8 +105,7 @@ namespace FanLCD
 
             _update.Value = Math.Max(_update.Minimum, Math.Min(_update.Maximum, _settings.UpdateMs));
             _quality.Value = Math.Max(_quality.Minimum, Math.Min(_quality.Maximum, _settings.JpegQuality));
-            _source.Items.AddRange(new object[] { "Auto (HWiNFO if running)", "HWiNFO only", "Built-in only (LHM)" });
-            _source.SelectedIndex = _settings.Source == SensorSource.HwInfo ? 1 : _settings.Source == SensorSource.Lhm ? 2 : 0;
+
             _hwState.Text = SystemCheck.Summary(_sensors);
             RefreshList();
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
@@ -274,6 +280,24 @@ namespace FanLCD
             Row(cUpd, "Version", Flow(Muted(AppInfo.Version), Btn("Check for updates now", () => _app.CheckUpdates?.Invoke())));
             Row(cUpd, "", auto);
 
+            var cSensors = new Card("Sensors", _p);
+            _sHw.Checked = _settings.UseHwInfo; _sLib.Checked = _settings.UseLibrary; _sPreferLib.Checked = _settings.PreferLibrary;
+            _sCpu.Checked = _settings.LibCpu; _sGpu.Checked = _settings.LibGpu; _sMem.Checked = _settings.LibMemory; _sMb.Checked = _settings.Motherboard;
+            _sStorage.Checked = _settings.LibStorage; _sPsu.Checked = _settings.LibPsu; _sCtl.Checked = _settings.LibControllers;
+            Row(cSensors, "Sources", Flow(_sHw, _sLib));
+            Row(cSensors, "Built-in reads", Flow(_sCpu, _sGpu, _sMem, _sMb, _sStorage, _sPsu, _sCtl));
+            Row(cSensors, "", _sPreferLib);
+            Row(cSensors, "", Muted("Tick both to use both: each reading comes from whichever source has it. PSU reads Corsair HXi / RMi power supplies over USB (not the AXi\nseries); only one program may read a PSU at a time, so switch it off in HWiNFO, FanControl and iCUE first. Controllers = fan\nhubs such as Corsair Commander or NZXT; leave off if FanControl already controls them. Changes apply after Save && apply."));
+            void SyncSensorBoxes()
+            {
+                foreach (var c in new Control[] { _sCpu, _sGpu, _sMem, _sMb, _sStorage, _sPsu, _sCtl }) c.Enabled = _sLib.Checked;
+                _sPreferLib.Enabled = _sLib.Checked && _sHw.Checked;
+                if (!_sHw.Checked && !_sLib.Checked) _sLib.Checked = true; // at least one source
+            }
+            _sHw.CheckedChanged += (s, e) => SyncSensorBoxes();
+            _sLib.CheckedChanged += (s, e) => SyncSensorBoxes();
+            SyncSensorBoxes();
+
             var cTools = new Card("Tools", _p);
             Row(cTools, "Checks", Flow(Btn("System check…", () => _systemCheck?.Invoke()), Btn("Check for Lian Li software…", () => _app.CheckLianLi?.Invoke())));
             Row(cTools, "Sensors", Flow(Btn("List all sensors…", () => _app.ListSensors?.Invoke()), Muted("names to use as sensor, with live values")));
@@ -286,7 +310,7 @@ namespace FanLCD
             uninstall.Enabled = _app.Uninstall != null;
             Row(cAbout, "", Flow(uninstall, Btn("Exit FanLCD", () => { Close(); _app.Exit?.Invoke(); }), Muted("the screens stop updating when FanLCD exits")));
 
-            _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen), Section(cStart, cUpd, cTools, cAbout) };
+            _sections = new[] { Section(cShow, cLines, cPic), Section(cTheme, cColours, cRing), Section(cSizes, cMove), Section(cScreen), Section(cStart, cUpd, cSensors, cTools, cAbout) };
             var center = new Panel { Dock = DockStyle.Fill, BackColor = _p.Window };
             foreach (var sec in _sections) center.Controls.Add(sec);
             var tabs = new TabStripBar(_p, "Content", "Look", "Sizes && position", "Screen", "App");
@@ -310,7 +334,7 @@ namespace FanLCD
             // ---- bottom bar ----
             var bottom = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = _p.Sidebar };
             var general = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 14, 0, 0), WrapContents = false, BackColor = _p.Sidebar };
-            general.Controls.AddRange(new Control[] { Muted("Update every (ms)"), _update, Muted("  JPEG quality"), _quality, Muted("  Sensors from"), _source });
+            general.Controls.AddRange(new Control[] { Muted("Update every (ms)"), _update, Muted("  JPEG quality"), _quality });
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 11, 14, 0), WrapContents = false, BackColor = _p.Sidebar };
             var save = new PrimaryButton("Save && apply", _p);
             var close = new Button { Text = "Close", AutoSize = true };
@@ -329,8 +353,7 @@ namespace FanLCD
 
             _label.Width = 160; _unit.Width = 70; _label2.Width = 110; _unit2.Width = 50; _label3.Width = 110; _unit3.Width = 50; _label4.Width = 110; _unit4.Width = 50;
             foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4 }) c.Width = 250;
-            foreach (var c in new[] { _mode, _serial, _rotate, _source }) c.Width = 250;
-            _source.Width = 200;
+            foreach (var c in new[] { _mode, _serial, _rotate }) c.Width = 250;
             foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2 }) { b.Tag = "keep"; b.Width = 44; b.Height = 26; b.FlatAppearance.BorderColor = _p.Border; b.Cursor = Cursors.Hand; }
             // Ring colours that don't apply (rainbow ring on) are dimmed and striped, so it's obvious they're off.
             foreach (var b in new[] { _cAccent, _cWarn, _cCrit })
@@ -905,7 +928,12 @@ namespace FanLCD
             StoreScreen();
             _settings.UpdateMs = (int)_update.Value;
             _settings.JpegQuality = (int)_quality.Value;
-            _settings.Source = _source.SelectedIndex == 1 ? SensorSource.HwInfo : _source.SelectedIndex == 2 ? SensorSource.Lhm : SensorSource.Auto;
+            _settings.UseHwInfo = _sHw.Checked;
+            _settings.UseLibrary = _sLib.Checked || !_sHw.Checked;
+            _settings.PreferLibrary = _sPreferLib.Checked;
+            _settings.LibCpu = _sCpu.Checked; _settings.LibGpu = _sGpu.Checked; _settings.LibMemory = _sMem.Checked;
+            _settings.Motherboard = _sMb.Checked; _settings.LibStorage = _sStorage.Checked;
+            _settings.LibPsu = _sPsu.Checked; _settings.LibControllers = _sCtl.Checked;
             var dup = _settings.Screens.Where(s => !string.IsNullOrEmpty(s.Serial)).GroupBy(s => s.Serial).FirstOrDefault(g => g.Count() > 1);
             if (dup != null)
             {

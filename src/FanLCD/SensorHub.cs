@@ -36,24 +36,33 @@ namespace FanLCD
 
         public string HwInfoState => _hw == null ? "off" : _hw.State;
 
-        public SensorHub(string gpuHint, bool motherboard, SensorSource source = SensorSource.Auto)
+        readonly bool _preferLibrary;
+
+        public SensorHub(AppSettings s)
         {
-            _gpuHint = gpuHint;
-            Source = source;
-            if (source != SensorSource.Lhm) _hw = new HwInfoReader();
-            if (source != SensorSource.HwInfo)
+            _gpuHint = s.GpuHint;
+            Source = s.Source;
+            _preferLibrary = s.UseHwInfo && s.UseLibrary && s.PreferLibrary;
+            if (s.UseHwInfo) _hw = new HwInfoReader();
+            if (s.UseLibrary)
             {
                 _computer = new Computer
                 {
-                    IsCpuEnabled = true,
-                    IsGpuEnabled = true,
-                    IsMemoryEnabled = true,
-                    IsMotherboardEnabled = motherboard,
+                    IsCpuEnabled = s.LibCpu,
+                    IsGpuEnabled = s.LibGpu,
+                    IsMemoryEnabled = s.LibMemory,
+                    IsMotherboardEnabled = s.Motherboard,
+                    IsStorageEnabled = s.LibStorage,
+                    IsPsuEnabled = s.LibPsu,
+                    IsControllerEnabled = s.LibControllers,
                 };
                 _computer.Open();
+                Log.Info("Built-in library groups: " + string.Join(", ", new[] {
+                    s.LibCpu ? "CPU" : null, s.LibGpu ? "GPU" : null, s.LibMemory ? "memory" : null, s.Motherboard ? "motherboard" : null,
+                    s.LibStorage ? "storage" : null, s.LibPsu ? "PSU" : null, s.LibControllers ? "controllers" : null }.Where(x => x != null)));
             }
             Update(true);
-            Log.Info($"Sensor source: {source}; HWiNFO {HwInfoState}");
+            Log.Info($"Sensor sources: {(_hw != null ? "HWiNFO" : "")}{(_hw != null && _computer != null ? " + " : "")}{(_computer != null ? "built-in library" : "")}{(_preferLibrary ? " (library first)" : "")}; HWiNFO {HwInfoState}");
             foreach (var a in Aliases) Log.Info($"Sensor {a,-12} -> {Describe(a)}");
         }
 
@@ -97,21 +106,30 @@ namespace FanLCD
             {
                 bool isHw = key.StartsWith("hwinfo:", StringComparison.OrdinalIgnoreCase);
                 bool isLhm = key.StartsWith("/");
-                // HWiNFO first for explicit hwinfo: keys and for aliases (unless source = Lhm).
-                if (_hw != null && !isLhm)
-                {
-                    var r = HwLookup(key, out double scale);
-                    if (r != null) return (float)(r.Value * scale);
-                    if (isHw || Source == SensorSource.HwInfo) return null;
-                }
-                if (isHw || _computer == null) return null;
-                if (!_resolved.TryGetValue(key, out var s) || s == null)
-                {
-                    s = Resolve(key);
-                    _resolved[key] = s;
-                }
-                return s?.Value;
+                // Explicit keys go to their source; aliases try both, in the chosen order.
+                if (isHw) return HwValue(key);
+                if (isLhm) return LibValue(key);
+                if (_preferLibrary) return LibValue(key) ?? HwValue(key);
+                return HwValue(key) ?? LibValue(key);
             }
+        }
+
+        float? HwValue(string key)
+        {
+            if (_hw == null) return null;
+            var r = HwLookup(key, out double scale);
+            return r == null ? (float?)null : (float)(r.Value * scale);
+        }
+
+        float? LibValue(string key)
+        {
+            if (_computer == null) return null;
+            if (!_resolved.TryGetValue(key, out var s) || s == null)
+            {
+                s = Resolve(key);
+                _resolved[key] = s;
+            }
+            return s?.Value;
         }
 
         // ---------------- HWiNFO ----------------
@@ -284,7 +302,9 @@ namespace FanLCD
                 case "gpu.vram": return Find(gpu, SensorType.Data, "GPU Memory Used", "D3D Dedicated Memory Used");
                 case "ram.load": return Find(mem, SensorType.Load, "Memory");
                 case "ram.used": return Find(mem, SensorType.Data, "Memory Used", "Used Memory");
-                case "mb.vrm": return Find(_computer.Hardware.Where(h => h.HardwareType == HardwareType.Motherboard), SensorType.Temperature, "VRM MOS", "MOS", "VRM");
+                case "mb.vrm": return Find(AllHardware().Where(h => h.HardwareType == HardwareType.Motherboard || h.HardwareType == HardwareType.SuperIO), SensorType.Temperature, "VRM MOS", "MOS", "VRM");
+                case "psu.power": return Find(_computer.Hardware.Where(h => h.HardwareType == HardwareType.Psu), SensorType.Power, "Total Output", "Power Out", "Total");
+                case "psu.in": return Find(_computer.Hardware.Where(h => h.HardwareType == HardwareType.Psu), SensorType.Power, "Power In", "Input", "Total Input");
                 default: return null;
             }
         }
@@ -311,16 +331,24 @@ namespace FanLCD
             key = key.Trim();
             lock (_sync)
             {
-                bool isLhm = key.StartsWith("/");
-                if (_hw != null && !isLhm)
+                bool isLhm = key.StartsWith("/"), isHw = key.StartsWith("hwinfo:", StringComparison.OrdinalIgnoreCase);
+                string Hw()
                 {
+                    if (_hw == null || isLhm) return null;
                     var r = HwLookup(key, out double scale);
-                    if (r != null) return $"HWiNFO: {r.Sensor} / {r.UserLabel} = {Fmt(r.Value * scale, scale != 1 ? "GB" : r.Unit)}";
-                    if (key.StartsWith("hwinfo:", StringComparison.OrdinalIgnoreCase) || Source == SensorSource.HwInfo)
-                        return $"not found in HWiNFO ({HwInfoState})";
+                    return r == null ? null : $"HWiNFO: {r.Sensor} / {r.UserLabel} = {Fmt(r.Value * scale, scale != 1 ? "GB" : r.Unit)}";
                 }
-                var s = Resolve(key);
-                return s == null ? "not found" : $"LHM: {s.Hardware.Name} / {s.Name} = {Fmt(s.Value)}";
+                string Lib()
+                {
+                    if (_computer == null || isHw) return null;
+                    var s = Resolve(key);
+                    return s == null ? null : $"Built-in: {s.Hardware.Name} / {s.Name} = {Fmt(s.Value)}";
+                }
+                var found = _preferLibrary ? (Lib() ?? Hw()) : (Hw() ?? Lib());
+                if (found != null) return found;
+                if (isHw && _hw == null) return "HWiNFO is switched off in Settings → App → Sensors";
+                if (isLhm && _computer == null) return "the built-in library is switched off in Settings → App → Sensors";
+                return _hw != null ? $"not found (HWiNFO: {HwInfoState})" : "not found";
             }
         }
 
@@ -329,7 +357,7 @@ namespace FanLCD
         {
             Update(true);
             var sb = new StringBuilder();
-            sb.AppendLine($"Sensor source: {Source}   (sensor_source = auto | hwinfo | lhm in [general])");
+            sb.AppendLine($"Sensor sources: HWiNFO {(_hw != null ? "on" : "off")}, built-in library {(_computer != null ? "on" : "off")}{(_preferLibrary ? ", library first" : "")}   (Settings → App → Sensors)");
             sb.AppendLine($"HWiNFO: {HwInfoState}");
             sb.AppendLine();
             sb.AppendLine("Aliases:");

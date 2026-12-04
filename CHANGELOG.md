@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-04)
+
+* **Sensor sources** (Settings → App → Sensors): use HWiNFO, the built-in library (LibreHardwareMonitor) or **both at once**; each reading comes from whichever source has it, HWiNFO first unless you choose the built-in one first. Replaces the old single "Sensors from" choice; old settings carry over.
+* **Choose what the built-in library reads:** CPU, GPU, memory, motherboard, drives, PSU (Corsair HXi / RMi over USB) and fan controllers.
+* `psu.power` / `psu.in` also work from the built-in library for supported Corsair PSUs.
+
 ## 1.1.4 (2026-11-29)
 
 * Colour picker remembers its **custom colours** between uses, and colours you pick are added there automatically.

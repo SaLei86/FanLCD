@@ -10,7 +10,12 @@ Lines starting with `#` are comments. Colours are `#RRGGBB`.
 | --- | --- | --- |
 | `update_ms` | `1000` | How often gauges are redrawn (250–10000 ms). |
 | `jpeg_quality` | `90` | Picture quality sent to the screens (50–100). |
-| `sensor_source` | `auto` | `auto` (HWiNFO when running, else built-in), `hwinfo`, or `lhm` (built-in only). |
+| `sensors_hwinfo` | `true` | Read HWiNFO's shared memory. |
+| `sensors_library` | `true` | Use the built-in library (LibreHardwareMonitor). With both on, each reading comes from whichever has it. |
+| `prefer_library` | `false` | Both on: try the built-in library first (default: HWiNFO first). |
+| `library_cpu`, `library_gpu`, `library_memory` | `true` | What the built-in library reads. |
+| `library_storage`, `library_psu`, `library_controllers` | `false` | Drives; Corsair HXi / RMi PSUs over USB (not AXi); fan controllers such as Corsair Commander or NZXT. |
+| `sensor_source` | | Older files only: `auto`, `hwinfo` or `lhm`; read once and replaced by the keys above. |
 | `gpu` | *(empty)* | Part of the GPU name to prefer when there are several (e.g. `9070`). |
 | `motherboard_sensors` | `false` | Built-in library: also read motherboard sensors (needs the PawnIO driver). |
 | `debug_log` | `false` | Write detailed information to `FanLCD.log`. |

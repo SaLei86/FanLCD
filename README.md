@@ -272,7 +272,7 @@ With HWiNFO, FanLCD can show every sensor HWiNFO reads. HWiNFO has to share them
 4. On the **General / User Interface** tab, tick **Shared Memory Support** → **OK** → **OK**.
 5. *(Recommended)* *Sensor Settings → General → Polling Period*: **1000 ms** (or 500), click **Set**. HWiNFO only updates this often.
 6. *(Optional)* Let HWiNFO start with Windows (auto-start option in *Main Settings*).
-7. In FanLCD, **Sensors from** (bottom bar) = **Auto** or **HWiNFO only**. The header should show **HWiNFO: connected**.
+7. In FanLCD, Settings → **App** → **Sensors**: keep **HWiNFO** ticked (alone, or together with the built-in library). The header should show **HWiNFO: connected**.
    Click **Refresh** next to *Sensor* to reload the list.
 
 | FanLCD shows | Meaning |
@@ -383,7 +383,7 @@ position works: front, top radiator, bottom, side, or mixed.
 * **FanLCD doesn't touch fan speeds or lighting.** Use FanControl with the [FanControl.LianLi](https://github.com/lewisgibson/FanControl.LianLi) plugin, or your motherboard's software.
 * **Free HWiNFO** turns shared memory off every 12 hours; HWiNFO Pro doesn't. In *Auto* mode FanLCD falls back to its built-in sensors meanwhile.
 * **CPU sensors without HWiNFO** need the [PawnIO](https://pawnio.eu/) driver (installed with FanControl / LibreHardwareMonitor,
-  or `winget install PawnIO`). With **Sensors from: HWiNFO only**, FanLCD doesn't use that driver at all, which can help if an anti-cheat system objects to it.
+  or `winget install PawnIO`). With only **HWiNFO** ticked under Settings → App → Sensors, FanLCD doesn't use that driver at all, which can help if an anti-cheat system objects to it.
 * **Values update** at most as often as *Update every (ms)* (bottom bar) and HWiNFO's polling period allow.
 * **Your settings** are plain text in `C:\ProgramData\FanLCD\` (`FanLCD.ini`, `themes\`); copy the folder to back them up.
   The file format is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).

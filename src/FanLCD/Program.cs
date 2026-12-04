@@ -201,11 +201,11 @@ namespace FanLCD
             var newSettings = AppSettings.Load();
             Log.Verbose = newSettings.Verbose;
             _iniStamp = File.GetLastWriteTimeUtc(newSettings.FilePath);
-            if (_sensors == null || _settings == null || _settings.GpuHint != newSettings.GpuHint || _settings.Motherboard != newSettings.Motherboard || _settings.Source != newSettings.Source)
+            if (_sensors == null || _settings == null || _settings.SensorKey != newSettings.SensorKey)
             {
                 StopWorkers(); // they hold the old sensor hub
                 _sensors?.Dispose();
-                _sensors = new SensorHub(newSettings.GpuHint, newSettings.Motherboard, newSettings.Source);
+                _sensors = new SensorHub(newSettings);
             }
             _settings = newSettings;
 
