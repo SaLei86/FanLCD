@@ -115,6 +115,8 @@ namespace FanLCD
         {
             _p = p;
             DoubleBuffered = true;
+            // Repaint the whole card when its size changes, or the old rounded edge stays behind as a trail.
+            SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
             BackColor = p.Window;
             Padding = new Padding(16, 12, 16, 14);
             Margin = new Padding(0, 0, 0, 12);

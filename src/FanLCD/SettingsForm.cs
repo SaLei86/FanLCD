@@ -77,6 +77,12 @@ namespace FanLCD
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
 
+        /// <summary>Draws the whole window in one pass (WS_EX_COMPOSITED), so resizing leaves no trails or flicker.</summary>
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x02000000; return cp; }
+        }
+
         public SettingsForm(AppSettings settings, SensorHub sensors, IEnumerable<string> connectedSerials, Action identify, Action applied, Action systemCheck = null, AppActions app = null)
         {
             _app = app ?? new AppActions();
