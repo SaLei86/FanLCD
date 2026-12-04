@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 (2026-12-04)
+
+* **Tidier header:** status as two short lines with a dot (HWiNFO, FanControl). **Red only when a program is installed but not running or not working** (HWiNFO shared memory off); a program you don't have or don't use isn't flagged. Click a red line for the system check.
+* The Ko-fi link left the header; it stays under App settings → About and in the tray menu.
+* App settings → Sensors: options and notes wrap instead of running off the card.
+
 ## 1.2.1 (2026-12-04)
 
 * **App settings** moved out of the tabs to a **wrench button** in the header (next to *System check*): startup, updates, sensor sources, tools and about apply to FanLCD as a whole, the tabs are for the selected screen. *← Back to screen settings* or clicking a screen returns.

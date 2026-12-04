@@ -67,7 +67,9 @@ namespace FanLCD
             _sMem = new CheckBox { Text = "memory", AutoSize = true }, _sMb = new CheckBox { Text = "motherboard", AutoSize = true },
             _sStorage = new CheckBox { Text = "drives", AutoSize = true }, _sPsu = new CheckBox { Text = "PSU", AutoSize = true },
             _sCtl = new CheckBox { Text = "controllers", AutoSize = true };
-        readonly Label _hwState = new Label { AutoSize = true, Margin = new Padding(6, 7, 2, 3), ForeColor = Color.DimGray };
+        readonly StatusLine _hwState = new StatusLine(), _fcState = new StatusLine();
+        bool? _hwInstalled, _fcInstalled;   // looked up once per window (registry), running state every 2 s
+        bool _hwUp;
         readonly PictureBox _preview = new PictureBox { Width = 300, Height = 300, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Black };
         readonly Label _reading = new Label { AutoSize = false, Width = 300, Height = 110 };
         readonly Timer _previewTimer = new Timer { Interval = 250 };
@@ -103,19 +105,30 @@ namespace FanLCD
             return bmp;
         }
 
-        /// <summary>Header status: red with a warning when HWiNFO is used but not delivering readings.</summary>
-        void SetHwState(string st)
+        /// <summary>Header status. Red only when a program is installed but not running or not working;
+        /// a program that isn't installed (or isn't used) is not a problem.</summary>
+        void UpdateStatus()
         {
-            bool problem = _settings.UseHwInfo && !st.Contains("HWiNFO: connected");
-            _hwState.Text = problem ? "⚠ " + st : st;
-            _hwState.ForeColor = problem ? Color.FromArgb(0xFF, 0x5C, 0x5C) : _p.Muted;
-            _hwState.Font = new Font("Segoe UI", 9.5f, problem ? FontStyle.Bold : FontStyle.Regular);
-            _hwState.Cursor = problem ? Cursors.Hand : Cursors.Default;
-            _tip.SetToolTip(_hwState, problem
-                ? (st.Contains("shared memory off")
-                    ? "HWiNFO runs but doesn't share its readings. The free HWiNFO stops sharing after 12 hours:\nrestart HWiNFO (tray icon → Exit, then start it). Click for the system check."
-                    : "HWiNFO isn't running. Start it (with Shared Memory Support on). Click for the system check.")
-                : "");
+            bool hwRun = SystemCheck.HwInfoRunning, fcRun = SystemCheck.FanControlRunning;
+            if (_hwInstalled == null) _hwInstalled = hwRun || SystemCheck.HwInfoExe() != null;
+            if (_fcInstalled == null) _fcInstalled = fcRun || SystemCheck.FanControlExe() != null;
+            bool hwShares = _sensors?.HwInfoState?.StartsWith("connected") == true;
+            _hwUp = hwRun && hwShares;
+
+            if (!_settings.UseHwInfo) _hwState.Set(null, StatusLine.State.Ok, null);           // not used: say nothing
+            else if (_hwUp) _hwState.Set("HWiNFO connected", StatusLine.State.Ok, null);
+            else if (hwRun) _hwState.Set("HWiNFO: shared memory off", StatusLine.State.Problem,
+                "HWiNFO runs but doesn't share its readings. The free HWiNFO stops sharing after 12 hours:\nrestart HWiNFO (tray icon → Exit, then start it). Click for the system check.");
+            else if (_hwInstalled == true) _hwState.Set("HWiNFO not running", StatusLine.State.Problem,
+                "HWiNFO is installed but not running. Start it (with Shared Memory Support on). Click for the system check.");
+            else _hwState.Set("HWiNFO not installed", StatusLine.State.Off,
+                "HWiNFO isn't installed; readings come from the built-in library. Untick HWiNFO in App settings → Sensors to hide this.");
+
+            if (fcRun) _fcState.Set("FanControl running", StatusLine.State.Ok, null);
+            else if (_fcInstalled == true) _fcState.Set("FanControl not running", StatusLine.State.Problem,
+                "FanControl is installed but not running, so your fans aren't controlled by it. Click for the system check.");
+            else _fcState.Set(null, StatusLine.State.Ok, null);
+            foreach (var l in new[] { _hwState, _fcState }) _tip.SetToolTip(l, l.Tip ?? "");
         }
 
         /// <summary>Draws the whole window in one pass (WS_EX_COMPOSITED), so resizing leaves no trails or flicker.</summary>
@@ -153,7 +166,7 @@ namespace FanLCD
             _update.Value = Math.Max(_update.Minimum, Math.Min(_update.Maximum, _settings.UpdateMs));
             _quality.Value = Math.Max(_quality.Minimum, Math.Min(_quality.Maximum, _settings.JpegQuality));
 
-            SetHwState(SystemCheck.Summary(_sensors));
+            UpdateStatus();
             RefreshList();
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
         }
@@ -177,6 +190,7 @@ namespace FanLCD
             FillSensorCombos();
 
             Label Muted(string t) => new Label { Text = t, AutoSize = true, Margin = new Padding(8, 7, 2, 3), Tag = "muted" };
+            Label Note(string t) => new Label { Text = t, AutoSize = true, MaximumSize = new Size(460, 0), Tag = "muted" };   // wraps instead of running off the card
             FlowLayoutPanel Flow(params Control[] cs)
             {
                 var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
@@ -205,10 +219,10 @@ namespace FanLCD
             var header = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = _p.Sidebar, Padding = new Padding(18, 12, 18, 8) };
             var logo = new PictureBox { Image = new Icon(AppIcon.Get(), 48, 48).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(40, 40), Location = new Point(18, 14), Tag = "keep" };
             var title = new Label { Text = AppInfo.Name, Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Location = new Point(68, 10) };
-            var tagline = new Label { Text = AppInfo.Tagline + "  ·  v" + AppInfo.Version, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
-            var support = new LinkLabel { Text = "♥ Like FanLCD? Buy me a coffee", AutoSize = true, Tag = "keep", LinkBehavior = LinkBehavior.HoverUnderline,
-                                          LinkColor = Color.FromArgb(0xFF, 0x5E, 0x5B), ActiveLinkColor = Color.FromArgb(0xFF, 0x8A, 0x87), Font = new Font("Segoe UI", 9f) };
-            support.LinkClicked += (s, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppInfo.SupportUrl) { UseShellExecute = true }); } catch { } };
+            var version = new Label { Text = "v" + AppInfo.Version, AutoSize = true, Tag = "muted" };
+            title.SizeChanged += (s, e) => version.Location = new Point(title.Right + 2, 19);
+            version.Location = new Point(title.Right + 2, 19);
+            var tagline = new Label { Text = AppInfo.Tagline, AutoSize = true, Location = new Point(70, 40), Tag = "muted" };
             var identify = new Button { Text = "Identify screens", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             identify.Click += (s, e) => _identify?.Invoke();
             var check = new Button { Text = "System check", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
@@ -216,19 +230,28 @@ namespace FanLCD
                                       Image = WrenchIcon(_p.Text), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText, Padding = new Padding(6, 0, 4, 0) };
             appBtn.Click += (s, e) => ShowApp?.Invoke(!_appMode);
             check.Click += (s, e) => _systemCheck?.Invoke();
-            _hwState.AutoSize = true; _hwState.Tag = "keep";
-            _hwState.Click += (s, e) => { if (_hwState.Cursor == Cursors.Hand) _systemCheck?.Invoke(); }; _hwState.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            header.Controls.AddRange(new Control[] { logo, title, tagline, support, identify, check, appBtn, _hwState });
-            tagline.SizeChanged += (s, e) => support.Location = new Point(tagline.Right + 16, 40);
-            support.Location = new Point(tagline.Right + 16, 40);
+            foreach (var l in new[] { _hwState, _fcState })
+            {
+                l.Palette = _p; l.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                l.Click += (s, e) => { if (((StatusLine)s).Current == StatusLine.State.Problem) _systemCheck?.Invoke(); };
+                l.SizeChanged += (s, e) => PlaceStatus();
+            }
+            header.Controls.AddRange(new Control[] { logo, title, version, tagline, identify, check, appBtn, _hwState, _fcState });
+            void PlaceStatus()
+            {
+                // two short lines stacked right of the tagline, left of the buttons
+                int w = Math.Max(_hwState.Width, _fcState.Width), x = appBtn.Left - w - 18;
+                bool both = _hwState.Visible && _fcState.Visible;
+                _hwState.Location = new Point(x, both ? 13 : 24);
+                _fcState.Location = new Point(x, both ? 35 : 24);
+            }
             header.Resize += (s, e) =>
             {
                 identify.Location = new Point(header.Width - identify.Width - 18, 18);
                 check.Location = new Point(identify.Left - check.Width - 8, 18);
                 appBtn.Location = new Point(check.Left - appBtn.Width - 8, 18);
-                _hwState.Location = new Point(appBtn.Left - _hwState.Width - 16, 24);
+                PlaceStatus();
             };
-            _hwState.SizeChanged += (s, e) => _hwState.Location = new Point(appBtn.Left - _hwState.Width - 16, 24);
 
             // ---- sidebar: screens ----
             var sidebar = new Panel { Dock = DockStyle.Left, Width = 250, BackColor = _p.Sidebar, Padding = new Padding(12, 8, 12, 12) };
@@ -345,10 +368,15 @@ namespace FanLCD
             _sHw.Checked = _settings.UseHwInfo; _sLib.Checked = _settings.UseLibrary; _sPreferLib.Checked = _settings.PreferLibrary;
             _sCpu.Checked = _settings.LibCpu; _sGpu.Checked = _settings.LibGpu; _sMem.Checked = _settings.LibMemory; _sMb.Checked = _settings.Motherboard;
             _sStorage.Checked = _settings.LibStorage; _sPsu.Checked = _settings.LibPsu; _sCtl.Checked = _settings.LibControllers;
-            Row(cSensors, "Sources", Flow(_sHw, _sLib));
-            Row(cSensors, "Built-in reads", Flow(_sCpu, _sGpu, _sMem, _sMb, _sStorage, _sPsu, _sCtl));
+            Row(cSensors, "Sources", _sHw);
+            Row(cSensors, "", _sLib);
             Row(cSensors, "", _sPreferLib);
-            Row(cSensors, "", Muted("Tick both to use both: each reading comes from whichever source has it. PSU reads Corsair HXi / RMi power supplies over USB (not the AXi\nseries); only one program may read a PSU at a time, so switch it off in HWiNFO, FanControl and iCUE first. Controllers = fan\nhubs such as Corsair Commander or NZXT; leave off if FanControl already controls them. Changes apply after Save && apply."));
+            Row(cSensors, "Built-in reads", Flow(_sCpu, _sGpu, _sMem, _sMb));
+            Row(cSensors, "", Flow(_sStorage, _sPsu, _sCtl));
+            Row(cSensors, "", Note("Tick both sources to use both: each reading comes from whichever has it."));
+            Row(cSensors, "", Note("PSU: Corsair HXi / RMi over USB (not AXi). Only one program can read a PSU, so switch it off in HWiNFO, FanControl and iCUE first."));
+            Row(cSensors, "", Note("Controllers: fan hubs such as Corsair Commander or NZXT. Leave off if FanControl already controls them."));
+            Row(cSensors, "", Note("Changes apply after Save && apply."));
             void SyncSensorBoxes()
             {
                 foreach (var c in new Control[] { _sCpu, _sGpu, _sMem, _sMb, _sStorage, _sPsu, _sCtl }) c.Enabled = _sLib.Checked;
@@ -522,10 +550,9 @@ namespace FanLCD
             var live = new Timer { Interval = 2000 };
             live.Tick += (s, e) =>
             {
-                string st = SystemCheck.Summary(_sensors);
-                bool nowUp = st.Contains("HWiNFO: connected") && !_hwState.Text.Contains("HWiNFO: connected");
-                SetHwState(st);
-                if (nowUp) RefreshSensors(); // HWiNFO came up while the window was open
+                bool wasUp = _hwUp;
+                UpdateStatus();
+                if (_hwUp && !wasUp) RefreshSensors(); // HWiNFO came up while the window was open
             };
             live.Tick += (s, e) => { if (Visible) UpdatePreview(); };
             live.Start();
@@ -565,7 +592,7 @@ namespace FanLCD
             _sensorItems.AddRange(BuildSensorItems());
             FillSensorCombos();
             if (_cur != null) LoadScreen();
-            SetHwState(SystemCheck.Summary(_sensors));
+            UpdateStatus();
         }
 
         // ---------------- themes ----------------

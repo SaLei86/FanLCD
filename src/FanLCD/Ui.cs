@@ -216,4 +216,46 @@ namespace FanLCD
             Selected?.Invoke(idx);
         }
     }
+
+    /// <summary>One status line for the header: a coloured dot and a short text. Grey/green = fine, red = needs attention.</summary>
+    sealed class StatusLine : Control
+    {
+        public enum State { Ok, Problem, Off }
+        public State Current { get; private set; }
+        public string Tip { get; private set; }
+        public Palette Palette;
+        static readonly Color Red = Color.FromArgb(0xFF, 0x5C, 0x5C), Green = Color.FromArgb(0x4C, 0xC3, 0x6A);
+
+        public StatusLine()
+        {
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Transparent; Tag = "keep"; Visible = false;
+            Font = new Font("Segoe UI", 9f);
+        }
+
+        public void Set(string text, State st, string tip)
+        {
+            Tip = tip;
+            if (string.IsNullOrEmpty(text)) { Visible = false; return; }
+            if (Text == text && Current == st && Visible) return;
+            Text = text; Current = st;
+            Font = new Font("Segoe UI", 9f, st == State.Problem ? FontStyle.Bold : FontStyle.Regular);
+            Cursor = st == State.Problem ? Cursors.Hand : Cursors.Default;
+            var sz = TextRenderer.MeasureText(text, Font);
+            Size = new Size(sz.Width + 16, sz.Height + 2);
+            Visible = true;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var muted = Palette?.Muted ?? Color.Gray;
+            Color dot = Current == State.Problem ? Red : Current == State.Ok ? Green : muted;
+            int d = 8, y = (Height - d) / 2;
+            using (var b = new SolidBrush(dot)) g.FillEllipse(b, 1, y, d, d);
+            TextRenderer.DrawText(g, Text, Font, new Point(14, 1), Current == State.Problem ? Red : muted, TextFormatFlags.NoPadding);
+        }
+    }
 }
