@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5 (2026-12-04)
+
+* **Clearer sensor lists:** shortcuts say what they are and where they read from right now, e.g. `cpu.power (Auto: CPU power W → Built-in: AMD Ryzen 9 7950X3D / Package = 71.4)`; built-in sensors are labelled *Built-in* with their live value, like the HWiNFO ones. The list is wider so the text fits.
+* App settings → Sensors shows **what the built-in library found** (CPU, GPU, motherboard, drives, PSU, controllers), so it's visible when e.g. no supported PSU is present.
+* `ram.load` / `ram.used` from the built-in library read physical memory, not virtual memory.
+
 ## 1.2.4 (2026-12-04)
 
 * Settings: after changing the sensor sources and pressing **Save & apply**, the sensor lists show the new sources right away (unticked HWiNFO sensors no longer linger until the window is reopened).

@@ -34,6 +34,39 @@ namespace FanLCD
             "ram.load", "ram.used", "mb.vrm", "psu.power", "psu.in"
         };
 
+        /// <summary>What each shortcut means, for the sensor pickers.</summary>
+        public static readonly Dictionary<string, string> AliasText = new Dictionary<string, string>
+        {
+            ["cpu.temp"] = "CPU temperature", ["cpu.ccd1"] = "CPU CCD1 temperature", ["cpu.ccd2"] = "CPU CCD2 temperature",
+            ["cpu.load"] = "CPU load %", ["cpu.power"] = "CPU power W", ["cpu.clock"] = "CPU clock MHz",
+            ["gpu.temp"] = "GPU temperature", ["gpu.hotspot"] = "GPU hotspot temperature", ["gpu.memtemp"] = "GPU memory temperature",
+            ["gpu.load"] = "GPU load %", ["gpu.power"] = "GPU power W", ["gpu.clock"] = "GPU clock MHz", ["gpu.fan"] = "GPU fan RPM",
+            ["gpu.vram"] = "GPU memory used", ["ram.load"] = "RAM load %", ["ram.used"] = "RAM used",
+            ["mb.vrm"] = "motherboard VRM temperature", ["psu.power"] = "PSU power out W", ["psu.in"] = "PSU power in W",
+        };
+
+        /// <summary>What the built-in library found, per group, e.g. "CPU: AMD Ryzen 9 7950X3D · PSU: none found".</summary>
+        public string LibraryFound()
+        {
+            if (_computer == null) return null;
+            lock (_sync)
+            {
+                string Names(params HardwareType[] t)
+                {
+                    var n = _computer.Hardware.Where(h => t.Contains(h.HardwareType)).Select(h => h.Name).Distinct().ToList();
+                    return n.Count == 0 ? "none found" : string.Join(", ", n);
+                }
+                var parts = new List<string>();
+                if (_computer.IsCpuEnabled) parts.Add("CPU: " + Names(HardwareType.Cpu));
+                if (_computer.IsGpuEnabled) parts.Add("GPU: " + Names(HardwareType.GpuAmd, HardwareType.GpuNvidia, HardwareType.GpuIntel));
+                if (_computer.IsMotherboardEnabled) parts.Add("Motherboard: " + Names(HardwareType.Motherboard));
+                if (_computer.IsStorageEnabled) parts.Add("Drives: " + _computer.Hardware.Count(h => h.HardwareType == HardwareType.Storage));
+                if (_computer.IsPsuEnabled) parts.Add("PSU: " + Names(HardwareType.Psu));
+                if (_computer.IsControllerEnabled) parts.Add("Controllers: " + Names(HardwareType.Cooler, HardwareType.EmbeddedController));
+                return string.Join("  ·  ", parts);
+            }
+        }
+
         public string HwInfoState => _hw == null ? "off" : _hw.State;
 
         readonly bool _preferLibrary;
@@ -283,7 +316,8 @@ namespace FanLCD
             if (_computer == null) return null;
             var cpu = _computer.Hardware.Where(h => h.HardwareType == HardwareType.Cpu).ToList();
             var gpu = Gpus().Take(1).ToList();
-            var mem = _computer.Hardware.Where(h => h.HardwareType == HardwareType.Memory).ToList();
+            var mem = _computer.Hardware.Where(h => h.HardwareType == HardwareType.Memory)
+                               .OrderBy(h => h.Name.IndexOf("Virtual", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0).Take(1).ToList();
             switch (key.ToLowerInvariant())
             {
                 case "cpu.temp": return Find(cpu, SensorType.Temperature, "Core (Tctl/Tdie)", "CPU Package", "Core Max", "Tctl", "Package");
@@ -320,7 +354,7 @@ namespace FanLCD
                         list.Add((r.Key, $"HWiNFO / {r.Sensor} / {r.UserLabel} = {Fmt(r.Value, r.Unit)}"));
                 foreach (var h in AllHardware())
                     foreach (var s in h.Sensors.OrderBy(x => x.SensorType).ThenBy(x => x.Index))
-                        list.Add((s.Identifier.ToString(), $"LHM / {h.Name} / {s.SensorType} / {s.Name}"));
+                        list.Add((s.Identifier.ToString(), $"Built-in / {h.Name} / {s.SensorType} / {s.Name} = {Fmt(s.Value)}"));
                 return list;
             }
         }

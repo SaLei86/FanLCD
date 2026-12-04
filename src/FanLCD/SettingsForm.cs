@@ -76,7 +76,7 @@ namespace FanLCD
         readonly Dictionary<string, Image> _imageCache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
         static ComboBox DropDownList() => new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
-        static ComboBox Editable() => new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 260, DropDownWidth = 520 };
+        static ComboBox Editable() => new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 260, DropDownWidth = 680, MaxDropDownItems = 25 };
         static NumericUpDown Num() => new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 1, Width = 70 };
         static TrackBar Slider() => new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 200, AutoSize = false, Height = 30 };
         static Button ColorButton() => new Button { Width = 50, Height = 24, FlatStyle = FlatStyle.Flat };
@@ -174,6 +174,7 @@ namespace FanLCD
         Palette _p;
         Panel[] _sections;
         bool _appMode;
+        Label _libFound;
         Action<bool> ShowApp;
 
         void BuildLayout()
@@ -384,8 +385,10 @@ namespace FanLCD
             Row(cSensors, "", _sPreferLib);
             Row(cSensors, "Built-in reads", Flow(_sCpu, _sGpu, _sMem, _sMb));
             Row(cSensors, "", Flow(_sStorage, _sPsu, _sCtl));
+            _libFound = Note(_sensors?.LibraryFound() is string f0 ? "Found: " + f0 : "");
+            Row(cSensors, "", _libFound);
             Row(cSensors, "", Note("Tick both sources to use both: each reading comes from whichever has it."));
-            Row(cSensors, "", Note("PSU: Corsair HXi / RMi over USB (not AXi). Only one program can read a PSU, so switch it off in HWiNFO, FanControl and iCUE first."));
+            Row(cSensors, "", Note("PSU: only Corsair HXi / RMi over USB. Other PSUs, including the Corsair AXi series, aren't supported by the built-in library: read those through HWiNFO. Only one program can read a PSU, so switch it off in HWiNFO, FanControl and iCUE first."));
             Row(cSensors, "", Note("Controllers: fan hubs such as Corsair Commander or NZXT. Leave off if FanControl already controls them."));
             Row(cSensors, "", Note("Changes apply after Save && apply."));
             void SyncSensorBoxes()
@@ -572,12 +575,16 @@ namespace FanLCD
 
         List<string> BuildSensorItems()
         {
-            var items = SensorHub.Aliases.ToList();
-            if (_sensors != null)
+            // Shortcuts first, each saying what it is and where it currently reads from; then every HWiNFO and built-in sensor.
+            _sensors?.Update(true);
+            var items = SensorHub.Aliases.Select(a =>
             {
-                _sensors.Update(true);
-                items.AddRange(_sensors.ListAll().Select(x => $"{x.id}   ({x.label})"));
-            }
+                SensorHub.AliasText.TryGetValue(a, out var what);
+                string now = _sensors?.Describe(a) ?? "";
+                return $"{a}   (Auto: {what} → {now})";
+            }).ToList();
+            if (_sensors != null) items.AddRange(_sensors.ListAll().Select(x => $"{x.id}   ({x.label})"));
+            if (_libFound != null) _libFound.Text = _sensors?.LibraryFound() is string f ? "Found: " + f : "";
             return items;
         }
 
