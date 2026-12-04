@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (2026-12-04)
+
+* Corsair AXi PSUs (test): also works with Corsair's own dongle driver (SiUSBXpress) when there's no COM port and no `SiUSBXp.dll`, by opening the driver directly. The dongle is now recognised as connected correctly.
+* The outer ring sits right at the edge of the round screen.
+
 ## 1.3.0 (2026-12-04)
 
 * **Corsair AXi PSUs without HWiNFO (test):** with *PSU* ticked under App settings → Sensors, FanLCD reads Corsair AX760i / AX860i / AX1200i / AX1500i through the Corsair Link USB dongle: power in / out, efficiency, input voltage and current, temperature and fan. They appear in the sensor list as *Built-in / Corsair AX… / …*, and `psu.in` / `psu.power` / `psu.eff` use them. Works when Windows shows the dongle as a COM port or `SiUSBXp.dll` is installed.

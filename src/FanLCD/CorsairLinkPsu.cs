@@ -49,7 +49,7 @@ namespace FanLCD
         /// <summary>Opens the first dongle found, or returns null (with the reason logged).</summary>
         public static CorsairLinkPsu TryOpen()
         {
-            var dongles = CorsairPsuProbe.Scan().Where(f => f.Present && f.Family == "AXi dongle").ToList();
+            var dongles = CorsairPsuProbe.Scan().Where(f => f.Family == "AXi dongle").OrderByDescending(f => f.Present).ToList();
             if (dongles.Count == 0) return null;
             var d = dongles[0];
             try
@@ -57,9 +57,15 @@ namespace FanLCD
                 ITransport io = null;
                 if (d.ComPort != null) io = new SerialTransport(d.ComPort);
                 else if (SiUsbTransport.Available(out string dll)) io = SiUsbTransport.Open(dll);
+                else
+                {
+                    // No COM port and no SiUSBXp.dll: talk to the driver's device interface directly.
+                    var path = d.Interfaces.FirstOrDefault(i => !i.StartsWith("("));
+                    if (path != null) io = DirectTransport.Open(path);
+                }
                 if (io == null)
                 {
-                    Log.Info($"Corsair Link PSU: dongle found (driver {d.Driver ?? "none"}) but no way to talk to it: no COM port, and SiUSBXp.dll isn't installed");
+                    Log.Info($"Corsair Link PSU: dongle found (driver {d.Driver ?? "none"}{(d.Present ? "" : ", not connected")}) but no way to talk to it: no COM port, no SiUSBXp.dll, no active device interface");
                     return null;
                 }
                 Log.Info($"Corsair Link PSU: opening the dongle via {io.Name}");
@@ -248,6 +254,50 @@ namespace FanLCD
             public void Dispose() { try { _p.Close(); } catch { } }
         }
 
+        /// <summary>The dongle's driver opened directly by its device interface path, with plain reads and writes
+        /// (what SiUSBXp.dll does underneath). Used when there's no COM port and no SiUSBXp.dll.</summary>
+        sealed class DirectTransport : ITransport
+        {
+            [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+            [DllImport("kernel32", SetLastError = true)] static extern bool CancelIoEx(Microsoft.Win32.SafeHandles.SafeFileHandle h, IntPtr ov);
+
+            Microsoft.Win32.SafeHandles.SafeFileHandle _h;
+            FileStream _s;
+            public string Name { get; private set; }
+
+            public static DirectTransport Open(string path)
+            {
+                const uint GENERIC_RW = 0xC0000000, OPEN_EXISTING = 3, FILE_FLAG_OVERLAPPED = 0x40000000;
+                var h = CreateFile(path, GENERIC_RW, 0, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
+                if (h.IsInvalid) throw new IOException($"can't open {path} (Windows error {Marshal.GetLastWin32Error()}; another program may be using the dongle)");
+                return new DirectTransport { _h = h, _s = new FileStream(h, FileAccess.ReadWrite, 1, true), Name = "device interface " + path };
+            }
+
+            public void Write(byte[] d)
+            {
+                var t = _s.WriteAsync(d, 0, d.Length);
+                if (!t.Wait(1000)) { CancelIoEx(_h, IntPtr.Zero); throw new TimeoutException("the dongle didn't take the request"); }
+            }
+
+            public byte[] Read(int count, int timeoutMs)
+            {
+                var buf = new byte[count]; int got = 0; var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+                while (got < count)
+                {
+                    var t = _s.ReadAsync(buf, got, count - got);
+                    int left = (int)Math.Max(1, (until - DateTime.UtcNow).TotalMilliseconds);
+                    if (!t.Wait(left)) { CancelIoEx(_h, IntPtr.Zero); try { t.Wait(200); } catch { } throw new TimeoutException($"dongle answered {got} of {count} bytes"); }
+                    if (t.Result == 0) throw new IOException("the dongle closed the connection");
+                    got += t.Result;
+                }
+                return buf;
+            }
+
+            public void Flush() { }
+            public void Dispose() { try { _s?.Dispose(); } catch { } try { _h?.Dispose(); } catch { } }
+        }
+
         /// <summary>Silicon Labs SiUSBXpress, used by the Corsair Link dongle's own driver. Needs SiUSBXp.dll (64-bit).</summary>
         sealed class SiUsbTransport : ITransport
         {
@@ -285,6 +335,8 @@ namespace FanLCD
                     Path.Combine(pf, "Corsair", "CORSAIR iCUE 5 Software", "SiUSBXp.dll"),
                     Path.Combine(pf, "Corsair", "CORSAIR iCUE 4 Software", "SiUSBXp.dll"),
                     Path.Combine(pf, "Corsair", "Corsair Link 4", "SiUSBXp.dll"),
+                    Path.Combine(pf, "Corsair", "CORSAIR iCUE Software", "SiUSBXp.dll"),
+                    Path.Combine(pf, "HWiNFO64", "SiUSBXp.dll"),
                 };
                 dll = candidates.FirstOrDefault(File.Exists);
                 return dll != null;

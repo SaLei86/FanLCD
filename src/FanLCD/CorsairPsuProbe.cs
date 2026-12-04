@@ -16,6 +16,7 @@ namespace FanLCD
         public sealed class Found
         {
             public string Pid, Family, Models, Driver, Name, ComPort;
+            public List<string> Interfaces = new List<string>();   // device interface paths (\\?\USB#...#{guid}), for drivers without a COM port
             public bool Present;
             public bool LibraryReads => Family == "HXi / RMi";
             public override string ToString() =>
@@ -66,6 +67,8 @@ namespace FanLCD
                                         // "Control" exists only while the device is plugged in and started
                                         Present = port != null ? live.Contains(port) : ik.OpenSubKey("Control") != null,
                                     };
+                                    f.Interfaces = InterfacePaths(dev + "#" + inst, out bool linked);
+                                    if (linked) f.Present = true;   // an active device interface means it's plugged in
                                     list.Add(f);
                                 }
                     }
@@ -74,6 +77,30 @@ namespace FanLCD
             catch (Exception e) { Log.Info("Corsair PSU probe: " + e.Message); }
             // present ones first, one line per PID unless several are connected
             return list.OrderByDescending(f => f.Present).GroupBy(f => f.Pid).SelectMany(g => g.Any(f => f.Present) ? g.Where(f => f.Present) : g.Take(1)).ToList();
+        }
+
+        /// <summary>Device interface paths registered for a device, e.g. by the SiUSBXpress driver; linked = currently active.</summary>
+        static List<string> InterfacePaths(string devInst, out bool linked)
+        {
+            linked = false;
+            var paths = new List<string>();
+            try
+            {
+                using (var dc = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\DeviceClasses"))
+                    foreach (var guid in dc?.GetSubKeyNames() ?? new string[0])
+                        using (var gk = dc.OpenSubKey(guid))
+                            foreach (var name in gk?.GetSubKeyNames() ?? new string[0])
+                            {
+                                // "##?#USB#VID_1B1C&PID_1C00#<instance>#{guid}"
+                                if (name.IndexOf("USB#" + devInst, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                                bool on = false;
+                                using (var ctl = gk.OpenSubKey(name + @"\#\Control")) on = ctl?.GetValue("Linked") is int l && l != 0;
+                                if (on) linked = true;
+                                paths.Add((on ? "" : "(inactive) ") + @"\\?\" + name.Substring(4));
+                            }
+            }
+            catch { }
+            return paths;
         }
 
         static HashSet<string> LiveComPorts()
@@ -96,7 +123,11 @@ namespace FanLCD
         {
             var all = Scan();
             if (all.Count == 0) { Log.Info("Corsair PSU probe: no Corsair PSU with a USB link found"); return; }
-            foreach (var f in all) Log.Info($"Corsair PSU probe: {f} · name: {f.Name}");
+            foreach (var f in all)
+            {
+                Log.Info($"Corsair PSU probe: {f} · name: {f.Name}");
+                foreach (var i in f.Interfaces) Log.Info($"Corsair PSU probe:   interface {i}");
+            }
         }
     }
 }

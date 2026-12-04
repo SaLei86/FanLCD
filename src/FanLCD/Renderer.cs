@@ -320,11 +320,10 @@ namespace FanLCD
                     // Optional outer ring in the margin along the screen edge; the main ring stays where it is.
                     if (!string.IsNullOrEmpty(s.Ring3Sensor))
                     {
-                        float outerEdge = 30;                                 // gap between screen edge and main ring
+                        // Hugs the round screen's edge (2 px in, so the bezel doesn't cut it), leaving the margin to the main ring.
                         float t3 = Math.Max(5, Math.Min(14, thickness * 0.38f));
-                        float gap = Math.Max(3, (outerEdge - t3) / 2);
-                        float d = thickness / 2 + outerEdge - gap - t3 / 2;   // centre of the outer band, outside the main ring
-                        var r3 = RectangleF.Inflate(rect, d, d);
+                        float R = Math.Min(W, H) / 2f - 2 - t3 / 2;
+                        var r3 = new RectangleF(W / 2f - R, H / 2f - R, 2 * R, 2 * R);
                         float? ov = extra != null && extra.Length > 4 ? extra[4] : null;
                         double f3 = ov.HasValue ? Math.Max(0, Math.Min(1, (ov.Value - s.Ring3Min) / Math.Max(1e-6, s.Ring3Max - s.Ring3Min))) : 0;
                         using (var trk = new Pen(Color.FromArgb(90, s.Track), t3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
