@@ -317,6 +317,23 @@ namespace FanLCD
                         ring2Room = t2 + (s.Ticks ? 4 : 10);
                     }
 
+                    // Optional outer ring in the margin along the screen edge; the main ring stays where it is.
+                    if (!string.IsNullOrEmpty(s.Ring3Sensor))
+                    {
+                        float outerEdge = 30;                                 // gap between screen edge and main ring
+                        float t3 = Math.Max(5, Math.Min(14, thickness * 0.38f));
+                        float gap = Math.Max(3, (outerEdge - t3) / 2);
+                        float d = thickness / 2 + outerEdge - gap - t3 / 2;   // centre of the outer band, outside the main ring
+                        var r3 = RectangleF.Inflate(rect, d, d);
+                        float? ov = extra != null && extra.Length > 4 ? extra[4] : null;
+                        double f3 = ov.HasValue ? Math.Max(0, Math.Min(1, (ov.Value - s.Ring3Min) / Math.Max(1e-6, s.Ring3Max - s.Ring3Min))) : 0;
+                        using (var trk = new Pen(Color.FromArgb(90, s.Track), t3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            g.DrawArc(trk, r3, 135, 270);
+                        if (f3 > 0.002)
+                            using (var pen = new Pen(s.Ring3Color, t3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                g.DrawArc(pen, r3, 135, (float)(270 * f3));
+                    }
+
                     // Extra lines (2nd..4th reading). Layout adapts to how many there are.
                     var lines = new List<ExtraLine>();
                     void Add(string sensor, string label, float? val, int dec, string u, bool lb, bool ub, int shift)

@@ -57,6 +57,9 @@ namespace FanLCD
         public string Ring2Sensor = "";                 // second (inner) ring, e.g. fan RPM next to a temperature
         public double Ring2Min = 0, Ring2Max = 2000;
         public Color Ring2Color = Color.FromArgb(0x4F, 0xC3, 0xF7);
+        public string Ring3Sensor = "";                 // outer ring, along the screen edge
+        public double Ring3Min = 0, Ring3Max = 2000;
+        public Color Ring3Color = Color.FromArgb(0xFF, 0xB7, 0x4D);
         public string Sensor2 = "";
         public string Label2 = "";
         public string Unit2 = "";
@@ -104,7 +107,7 @@ namespace FanLCD
         public void CopyLookFrom(ScreenSettings o)
         {
             Theme = o.Theme;
-            Ring2Color = o.Ring2Color; Accent = o.Accent; WarnColor = o.WarnColor; CritColor = o.CritColor; Text = o.Text; Track = o.Track;
+            Ring2Color = o.Ring2Color; Ring3Color = o.Ring3Color; Accent = o.Accent; WarnColor = o.WarnColor; CritColor = o.CritColor; Text = o.Text; Track = o.Track;
             Bg1 = o.Bg1; Bg2 = o.Bg2; Thickness = o.Thickness; Glow = o.Glow; Rainbow = o.Rainbow;
             Segments = o.Segments; Ticks = o.Ticks; FlatEnds = o.FlatEnds; LineScale = o.LineScale; LinesBold = o.LinesBold;
             TitleBold = o.TitleBold; UnitBold = o.UnitBold;
@@ -185,6 +188,10 @@ namespace FanLCD
                 sc.Ring2Min = Dbl(d, "ring2_min", 0);
                 sc.Ring2Max = Dbl(d, "ring2_max", 2000);
                 sc.Ring2Color = Col(d, "ring2_color", sc.Ring2Color);
+                sc.Ring3Sensor = Str(d, "ring3_sensor", "");
+                sc.Ring3Min = Dbl(d, "ring3_min", 0);
+                sc.Ring3Max = Dbl(d, "ring3_max", 2000);
+                sc.Ring3Color = Col(d, "ring3_color", sc.Ring3Color);
                 sc.Sensor2 = Str(d, "sensor2", "");
                 sc.Label2 = Str(d, "label2", "");
                 sc.Unit2 = Str(d, "unit2", "");
@@ -289,6 +296,10 @@ namespace FanLCD
                 sb.AppendLine($"ring2_min = {sc.Ring2Min.ToString(CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"ring2_max = {sc.Ring2Max.ToString(CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"ring2_color = {Hex(sc.Ring2Color)}");
+                sb.AppendLine($"ring3_sensor = {sc.Ring3Sensor}");
+                sb.AppendLine($"ring3_min = {sc.Ring3Min.ToString(CultureInfo.InvariantCulture)}");
+                sb.AppendLine($"ring3_max = {sc.Ring3Max.ToString(CultureInfo.InvariantCulture)}");
+                sb.AppendLine($"ring3_color = {Hex(sc.Ring3Color)}");
                 sb.AppendLine($"sensor2 = {sc.Sensor2}");
                 sb.AppendLine($"label2 = {sc.Label2}");
                 sb.AppendLine($"unit2 = {sc.Unit2}");

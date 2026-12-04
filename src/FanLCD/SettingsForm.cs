@@ -29,9 +29,9 @@ namespace FanLCD
         readonly NumericUpDown _segments = new NumericUpDown { Minimum = 0, Maximum = 60, Width = 55 };
         readonly CheckBox _ticks = new CheckBox { Text = "scale marks", AutoSize = true }, _flat = new CheckBox { Text = "flat ends", AutoSize = true };
         readonly CheckBox _glow = new CheckBox { Text = "glow", AutoSize = true }, _rainbow = new CheckBox { Text = "rainbow ring", AutoSize = true };
-        readonly ComboBox _sensor = Editable(), _sensor2 = Editable(), _sensor3 = Editable(), _sensor4 = Editable(), _ring2 = Editable();
-        readonly NumericUpDown _r2Min = Num(), _r2Max = Num();
-        readonly Button _cRing2 = ColorButton();
+        readonly ComboBox _sensor = Editable(), _sensor2 = Editable(), _sensor3 = Editable(), _sensor4 = Editable(), _ring2 = Editable(), _ring3 = Editable();
+        readonly NumericUpDown _r2Min = Num(), _r2Max = Num(), _r3Min = Num(), _r3Max = Num();
+        readonly Button _cRing2 = ColorButton(), _cRing3 = ColorButton();
         readonly TextBox _label = new TextBox(), _unit = new TextBox(), _label2 = new TextBox(), _unit2 = new TextBox(), _label3 = new TextBox(), _unit3 = new TextBox(), _label4 = new TextBox(), _unit4 = new TextBox(), _image = new TextBox();
         readonly NumericUpDown _min = Num(), _max = Num(), _warn = Num(), _crit = Num();
         readonly NumericUpDown _dec = new NumericUpDown { Minimum = 0, Maximum = 2, Width = 50 };
@@ -227,10 +227,12 @@ namespace FanLCD
             Row(cLines, "Line 4", _sensor4);
             Row(cLines, "", Flow(Muted("title"), _label4, _bLabel4, Muted("unit"), _unit4, _bUnit4, Muted("decimals"), _dec4));
 
-            var cRing2 = new Card("Second ring (inner)", _p);
-            Row(cRing2, "Sensor", _ring2);
-            Row(cRing2, "Range", Flow(Muted("min"), _r2Min, Muted("max"), _r2Max, Muted("colour"), _cRing2));
-            Row(cRing2, "", Muted("A thinner ring inside the main one, e.g. fan or pump RPM next to a temperature. Leave the sensor empty for none.\nShow its number too by using the same sensor as an extra line."));
+            var cRing2 = new Card("Extra rings", _p);
+            Row(cRing2, "Inner ring", _ring2);
+            Row(cRing2, "", Flow(Muted("min"), _r2Min, Muted("max"), _r2Max, Muted("colour"), _cRing2));
+            Row(cRing2, "Outer ring", _ring3);
+            Row(cRing2, "", Flow(Muted("min"), _r3Min, Muted("max"), _r3Max, Muted("colour"), _cRing3));
+            Row(cRing2, "", Muted("Thinner rings for more readings, e.g. fan or pump RPM next to a temperature: one inside the main ring,\none along the screen edge. Use either or both; leave a sensor empty for none.\nShow a ring's number too by using the same sensor as an extra line."));
 
             var browse = new Button { Text = "Browse…", AutoSize = true };
             var clear = new Button { Text = "Clear", AutoSize = true };
@@ -381,9 +383,9 @@ namespace FanLCD
             AcceptButton = save;
 
             _label.Width = 160; _unit.Width = 70; _label2.Width = 110; _unit2.Width = 50; _label3.Width = 110; _unit3.Width = 50; _label4.Width = 110; _unit4.Width = 50;
-            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2 }) c.Width = 250;
+            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3 }) c.Width = 250;
             foreach (var c in new[] { _mode, _serial, _rotate }) c.Width = 250;
-            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2, _cRing2 }) { b.Tag = "keep"; b.Width = 44; b.Height = 26; b.FlatAppearance.BorderColor = _p.Border; b.Cursor = Cursors.Hand; }
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2, _cRing2, _cRing3 }) { b.Tag = "keep"; b.Width = 44; b.Height = 26; b.FlatAppearance.BorderColor = _p.Border; b.Cursor = Cursors.Hand; }
             // Ring colours that don't apply (rainbow ring on) are dimmed and striped, so it's obvious they're off.
             foreach (var b in new[] { _cAccent, _cWarn, _cCrit })
             {
@@ -440,9 +442,9 @@ namespace FanLCD
         {
             _list.SelectedIndexChanged += (s, e) => LoadScreen();
             EventHandler changed = (s, e) => { if (!_loading) { StoreScreen(); _previewTimer.Stop(); _previewTimer.Start(); } };
-            foreach (var c in new Control[] { _serial, _mode, _rotate, _sensor, _sensor2, _sensor3, _sensor4, _ring2 }) ((ComboBox)c).SelectedIndexChanged += changed;
-            foreach (var c in new Control[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _label, _unit, _label2, _unit2, _label3, _unit3, _label4, _unit4, _position, _image }) c.TextChanged += changed;
-            foreach (var n in new[] { _r2Min, _r2Max, _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
+            foreach (var c in new Control[] { _serial, _mode, _rotate, _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3 }) ((ComboBox)c).SelectedIndexChanged += changed;
+            foreach (var c in new Control[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3, _label, _unit, _label2, _unit2, _label3, _unit3, _label4, _unit4, _position, _image }) c.TextChanged += changed;
+            foreach (var n in new[] { _r2Min, _r2Max, _r3Min, _r3Max, _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
             _ticks.CheckedChanged += changed;
             _showTitle.CheckedChanged += changed;
             foreach (var c in new[] { _linesBold, _bTitle, _bUnit, _bLabel2, _bUnit2, _bLabel3, _bUnit3, _bLabel4, _bUnit4 }) c.CheckedChanged += changed;
@@ -455,7 +457,7 @@ namespace FanLCD
             _dim.ValueChanged += changed;
             _bright.ValueChanged += changed;
             _h24.CheckedChanged += changed;
-            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2, _cRing2 })
+            foreach (var b in new[] { _cAccent, _cWarn, _cCrit, _cText, _cTrack, _cBg1, _cBg2, _cRing2, _cRing3 })
                 b.Click += (s, e) =>
                 {
                     using (var dlg = new ColorDialog { Color = ((Button)s).BackColor, FullOpen = true, CustomColors = CustomColors.Load() })
@@ -494,7 +496,7 @@ namespace FanLCD
         void FillSensorCombos()
         {
             bool was = _loading; _loading = true;
-            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2 })
+            foreach (var c in new[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3 })
             {
                 string text = c.Text;
                 c.BeginUpdate();
@@ -799,6 +801,8 @@ namespace FanLCD
             _sensor2.Text = SensorDisplay(_cur.Sensor2);
             _ring2.Text = SensorDisplay(_cur.Ring2Sensor);
             _r2Min.Value = Clamp(_r2Min, _cur.Ring2Min); _r2Max.Value = Clamp(_r2Max, _cur.Ring2Max); _cRing2.BackColor = _cur.Ring2Color;
+            _ring3.Text = SensorDisplay(_cur.Ring3Sensor);
+            _r3Min.Value = Clamp(_r3Min, _cur.Ring3Min); _r3Max.Value = Clamp(_r3Max, _cur.Ring3Max); _cRing3.BackColor = _cur.Ring3Color;
             _label2.Text = _cur.Label2; _unit2.Text = _cur.Unit2; _dec2.Value = _cur.Decimals2;
             _sensor3.Text = SensorDisplay(_cur.Sensor3);
             _label3.Text = _cur.Label3; _unit3.Text = _cur.Unit3; _dec3.Value = _cur.Decimals3;
@@ -848,6 +852,8 @@ namespace FanLCD
             _cur.Sensor2 = SensorKey(_sensor2.Text);
             _cur.Ring2Sensor = SensorKey(_ring2.Text);
             _cur.Ring2Min = (double)_r2Min.Value; _cur.Ring2Max = (double)_r2Max.Value; _cur.Ring2Color = _cRing2.BackColor;
+            _cur.Ring3Sensor = SensorKey(_ring3.Text);
+            _cur.Ring3Min = (double)_r3Min.Value; _cur.Ring3Max = (double)_r3Max.Value; _cur.Ring3Color = _cRing3.BackColor;
             _cur.Label2 = _label2.Text; _cur.Unit2 = _unit2.Text; _cur.Decimals2 = (int)_dec2.Value;
             _cur.Sensor3 = SensorKey(_sensor3.Text);
             _cur.Label3 = _label3.Text; _cur.Unit3 = _unit3.Text; _cur.Decimals3 = (int)_dec3.Value;
@@ -883,7 +889,7 @@ namespace FanLCD
         {
             bool gauge = _cur?.Mode == ScreenMode.Gauge;
             bool picture = _cur?.Mode == ScreenMode.Image || _cur?.Mode == ScreenMode.Gif;
-            foreach (var c in new Control[] { _ring2, _r2Min, _r2Max, _cRing2, _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _linesBold, _bTitle, _bUnit, _bLabel2, _bUnit2, _bLabel3, _bUnit3, _bLabel4, _bUnit4, _shift2, _shift3, _shift4, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
+            foreach (var c in new Control[] { _ring2, _r2Min, _r2Max, _cRing2, _ring3, _r3Min, _r3Max, _cRing3, _sensor, _label, _unit, _dec, _min, _max, _warn, _crit, _sensor2, _label2, _unit2, _dec2, _sensor3, _label3, _unit3, _dec3, _sensor4, _label4, _unit4, _dec4, _lineScale, _linesBold, _bTitle, _bUnit, _bLabel2, _bUnit2, _bLabel3, _bUnit3, _bLabel4, _bUnit4, _shift2, _shift3, _shift4, _cWarn, _cCrit, _thick, _rainbow, _segments, _ticks, _flat })
                 c.Enabled = gauge;
             _dim.Enabled = gauge || _cur?.Mode == ScreenMode.Clock;
             _image.Enabled = gauge || picture || _cur?.Mode == ScreenMode.Clock;
@@ -920,12 +926,13 @@ namespace FanLCD
                 float? v = _sensors?.Value(_cur.Sensor), v2 = string.IsNullOrEmpty(_cur.Sensor2) ? null : _sensors?.Value(_cur.Sensor2),
                        v3 = string.IsNullOrEmpty(_cur.Sensor3) ? null : _sensors?.Value(_cur.Sensor3),
                        v4 = string.IsNullOrEmpty(_cur.Sensor4) ? null : _sensors?.Value(_cur.Sensor4),
-                       r2 = string.IsNullOrEmpty(_cur.Ring2Sensor) ? null : _sensors?.Value(_cur.Ring2Sensor);
+                       r2 = string.IsNullOrEmpty(_cur.Ring2Sensor) ? null : _sensors?.Value(_cur.Ring2Sensor),
+                       r3 = string.IsNullOrEmpty(_cur.Ring3Sensor) ? null : _sensors?.Value(_cur.Ring3Sensor);
                 byte[] jpeg;
                 var img = CachedImage(_cur.Image);
                 switch (_cur.Mode)
                 {
-                    case ScreenMode.Gauge: jpeg = Renderer.Gauge(_cur, v, new[] { v2, v3, v4, r2 }, img, 90); break;
+                    case ScreenMode.Gauge: jpeg = Renderer.Gauge(_cur, v, new[] { v2, v3, v4, r2, r3 }, img, 90); break;
                     case ScreenMode.Clock: jpeg = Renderer.Clock(_cur, img, 90); break;
                     case ScreenMode.Image:
                     case ScreenMode.Gif: jpeg = img != null ? Renderer.Picture(img, _cur.Rotate, 90) : Renderer.BlackJpeg(); break;
@@ -939,7 +946,8 @@ namespace FanLCD
                     ? $"Sensor: {_sensors.Describe(_cur.Sensor)}" + (string.IsNullOrEmpty(_cur.Sensor2) ? "" : $"\nSecond: {_sensors.Describe(_cur.Sensor2)}")
                       + (string.IsNullOrEmpty(_cur.Sensor3) ? "" : $"\nThird: {_sensors.Describe(_cur.Sensor3)}")
                       + (string.IsNullOrEmpty(_cur.Sensor4) ? "" : $"\nFourth: {_sensors.Describe(_cur.Sensor4)}")
-                      + (string.IsNullOrEmpty(_cur.Ring2Sensor) ? "" : $"\nSecond ring: {_sensors.Describe(_cur.Ring2Sensor)}")
+                      + (string.IsNullOrEmpty(_cur.Ring2Sensor) ? "" : $"\nInner ring: {_sensors.Describe(_cur.Ring2Sensor)}")
+                      + (string.IsNullOrEmpty(_cur.Ring3Sensor) ? "" : $"\nOuter ring: {_sensors.Describe(_cur.Ring3Sensor)}")
                     : (_cur.Mode == ScreenMode.Gif ? "Preview shows the first GIF frame." : "");
             }
             catch (Exception e) { _reading.Text = "Preview failed: " + e.Message; }

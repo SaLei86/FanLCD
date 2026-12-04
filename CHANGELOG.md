@@ -5,7 +5,7 @@
 * **Sensor sources** (Settings → App → Sensors): use HWiNFO, the built-in library (LibreHardwareMonitor) or **both at once**; each reading comes from whichever source has it, HWiNFO first unless you choose the built-in one first. Replaces the old single "Sensors from" choice; old settings carry over.
 * **Choose what the built-in library reads:** CPU, GPU, memory, motherboard, drives, PSU (Corsair HXi / RMi over USB) and fan controllers.
 * `psu.power` / `psu.in` also work from the built-in library for supported Corsair PSUs.
-* **Second ring:** an optional thinner ring inside the main one for another reading, e.g. fan or pump RPM next to a temperature (Content → Second ring: sensor, range, colour).
+* **Extra rings:** optional thinner rings for more readings, e.g. fan or pump RPM next to a temperature: one inside the main ring, one along the screen edge, either or both (Content → Extra rings: sensor, range, colour each).
 * Settings window: no more trails of the rounded cards when resizing.
 * The settings header shows **HWiNFO not running / shared memory off in red** (bold, with a tip on how to fix it; click for the system check).
 
