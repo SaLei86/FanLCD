@@ -412,9 +412,18 @@ namespace FanLCD
 
         SettingsForm _form;
 
+        bool _openingSettings;
+
         void OpenSettings()
         {
-            if (_form != null && !_form.IsDisposed) { _form.Activate(); return; }
+            if (_form != null && !_form.IsDisposed)
+            {
+                if (_form.WindowState == FormWindowState.Minimized) _form.WindowState = FormWindowState.Normal;
+                _form.Activate();
+                return;
+            }
+            if (_openingSettings) return;   // clicked again while the window is still being built: one window only
+            _openingSettings = true;
             try
             {
                 var copy = AppSettings.Load(); // edit a fresh copy; saving rewrites the file and triggers a reload
@@ -441,6 +450,7 @@ namespace FanLCD
                 Log.Error("Settings window: " + e);
                 MessageBox.Show("Could not open settings: " + e.Message, AppInfo.Name);
             }
+            finally { _openingSettings = false; }
         }
 
         void EditSettings()

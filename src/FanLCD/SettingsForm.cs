@@ -151,7 +151,17 @@ namespace FanLCD
             foreach (var serial in _connected.Where(s => _settings.Screens.All(x => x.Serial != s)))
                 _settings.Screens.Add(new ScreenSettings { Name = "screen" + (_settings.Screens.Count + 1), Serial = serial, Mode = ScreenMode.Clock });
 
-            _sensorItems = BuildSensorItems();
+            // Show the window right away with the shortcuts; the full sensor list (slow: reads all hardware) follows.
+            _sensorItems = SensorHub.Aliases.Select(a => SensorHub.AliasText.TryGetValue(a, out var w) ? $"{a}   ({w})" : a).ToList();
+            Shown += async (s, e) =>
+            {
+                var hub = _sensors;
+                List<string> items;
+                try { items = await System.Threading.Tasks.Task.Run(() => BuildSensorItems(hub)); }
+                catch (Exception ex) { Log.Info("Sensor list: " + ex.Message); return; }
+                if (IsDisposed || !ReferenceEquals(hub, _sensors)) return;
+                ApplySensorItems(items);
+            };
 
             Text = AppInfo.Name + " settings";
             Icon = AppIcon.Get();
@@ -533,7 +543,7 @@ namespace FanLCD
         {
             _list.SelectedIndexChanged += (s, e) => { LoadScreen(); ShowApp?.Invoke(false); };
             _list.MouseDown += (s, e) => ShowApp?.Invoke(false);
-            EventHandler changed = (s, e) => { if (!_loading) { StoreScreen(); _previewTimer.Stop(); _previewTimer.Start(); } };
+            EventHandler changed = (s, e) => { if (!_loading) { _dirtySinceOpen = true; StoreScreen(); _previewTimer.Stop(); _previewTimer.Start(); } };
             foreach (var c in new Control[] { _serial, _mode, _rotate, _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3 }) ((ComboBox)c).SelectedIndexChanged += changed;
             foreach (var c in new Control[] { _sensor, _sensor2, _sensor3, _sensor4, _ring2, _ring3, _label, _unit, _label2, _unit2, _label3, _unit3, _label4, _unit4, _position, _image }) c.TextChanged += changed;
             foreach (var n in new[] { _r2Min, _r2Max, _r3Min, _r3Max, _min, _max, _warn, _crit, _dec, _dec2, _dec3, _dec4, _lineScale, _thick, _segments, _titleSize, _valueSize, _unitSize, _numSize, _titleShift, _valueShift, _linesShift }) n.ValueChanged += changed;
@@ -573,7 +583,24 @@ namespace FanLCD
             FormClosed += (s, e) => { live.Dispose(); _previewTimer.Dispose(); foreach (var i in _imageCache.Values) i.Dispose(); };
         }
 
-        List<string> BuildSensorItems()
+        List<string> BuildSensorItems() => BuildSensorItems(_sensors);
+
+        /// <summary>Puts a freshly built sensor list into the pickers (UI thread).</summary>
+        void ApplySensorItems(List<string> items)
+        {
+            _sensorItems.Clear();
+            _sensorItems.AddRange(items);
+            bool was = _loading;
+            FillSensorCombos();
+            if (_cur != null && !_dirtySinceOpen) LoadScreen();
+            if (_libFound != null) _libFound.Text = _sensors?.LibraryFound() is string f ? "Found: " + f : "";
+            _loading = was;
+        }
+
+        bool _dirtySinceOpen;
+
+        /// <summary>Every sensor, for the pickers. Can run on a worker thread (no UI access).</summary>
+        static List<string> BuildSensorItems(SensorHub _sensors)
         {
             // Shortcuts first, each saying what it is and where it currently reads from; then every HWiNFO and built-in sensor.
             _sensors?.Update(true);
@@ -584,7 +611,6 @@ namespace FanLCD
                 return $"{a}   (Auto: {what} → {now})";
             }).ToList();
             if (_sensors != null) items.AddRange(_sensors.ListAll().Select(x => $"{x.id}   ({x.label})"));
-            if (_libFound != null) _libFound.Text = _sensors?.LibraryFound() is string f ? "Found: " + f : "";
             return items;
         }
 
@@ -613,12 +639,15 @@ namespace FanLCD
             RefreshSensors();
         }
 
-        void RefreshSensors()
+        async void RefreshSensors()
         {
-            _sensorItems.Clear();
-            _sensorItems.AddRange(BuildSensorItems());
-            FillSensorCombos();
-            if (_cur != null) LoadScreen();
+            var hub = _sensors;
+            List<string> items;
+            try { items = await System.Threading.Tasks.Task.Run(() => BuildSensorItems(hub)); }
+            catch (Exception ex) { Log.Info("Sensor list: " + ex.Message); return; }
+            if (IsDisposed || !ReferenceEquals(hub, _sensors)) return;
+            _dirtySinceOpen = false;   // values are saved at this point (sources changed via Save & apply)
+            ApplySensorItems(items);
             UpdateStatus();
         }
 

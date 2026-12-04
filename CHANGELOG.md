@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.6 (2026-12-04)
+
+* Settings window opens right away: the full sensor list (which reads all hardware) loads in the background after the window shows.
+* Clicking the tray icon again while the window is still opening no longer opens a second (or third) settings window; a minimised window is restored.
+
 ## 1.3.5 (2026-12-04)
 
 * Corsair AXi PSUs (test): works with the **WinUSB** driver on the Corsair Link dongle (install it with Zadig). FanLCD then talks to the dongle with Windows' own USB support, no Corsair or Silicon Labs software needed. Note: with WinUSB, HWiNFO and iCUE can't read the PSU any more; roll the driver back in Device Manager to undo.
