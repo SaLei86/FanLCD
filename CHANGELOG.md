@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3 (2026-12-04)
+
+* Corsair AXi PSUs (test): talks to Corsair's dongle driver through its send and receive pipes (the driver doesn't accept reads and writes on the device itself: "Incorrect function"). When another program holds the dongle, the log says so.
+
 ## 1.3.2 (2026-12-04)
 
 * Corsair AXi PSUs (test): tries each of the dongle driver's connection paths instead of trusting the registry's "active" flag, which isn't always readable; logs why a path didn't open.

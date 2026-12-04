@@ -260,48 +260,97 @@ namespace FanLCD
             public void Dispose() { try { _p.Close(); } catch { } }
         }
 
-        /// <summary>The dongle's driver opened directly by its device interface path, with plain reads and writes
-        /// (what SiUSBXp.dll does underneath). Used when there's no COM port and no SiUSBXp.dll.</summary>
+        /// <summary>The dongle's driver opened directly by its device interface path (what SiUSBXp.dll does underneath).
+        /// The SiUSBXpress driver doesn't read or write on the device itself but on its pipes, "\PIPE00" and "\PIPE01"
+        /// appended to the path (one is the device's IN endpoint, the other OUT). Both orders are tried.</summary>
         sealed class DirectTransport : ITransport
         {
             [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
             static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
             [DllImport("kernel32", SetLastError = true)] static extern bool CancelIoEx(Microsoft.Win32.SafeHandles.SafeFileHandle h, IntPtr ov);
 
-            Microsoft.Win32.SafeHandles.SafeFileHandle _h;
-            FileStream _s;
+            sealed class Pipe : IDisposable
+            {
+                public Microsoft.Win32.SafeHandles.SafeFileHandle H; public FileStream S; public string Path;
+                public void Dispose() { try { S?.Dispose(); } catch { } try { H?.Dispose(); } catch { } }
+            }
+
+            Pipe _dev, _out, _in;
             public string Name { get; private set; }
 
-            public static DirectTransport Open(string path)
+            static Pipe OpenPath(string path)
             {
                 const uint GENERIC_RW = 0xC0000000, OPEN_EXISTING = 3, FILE_FLAG_OVERLAPPED = 0x40000000;
                 var h = CreateFile(path, GENERIC_RW, 0, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
-                if (h.IsInvalid) throw new IOException($"can't open {path} (Windows error {Marshal.GetLastWin32Error()}; another program may be using the dongle)");
-                return new DirectTransport { _h = h, _s = new FileStream(h, FileAccess.ReadWrite, 1, true), Name = "device interface " + path };
+                if (h.IsInvalid) throw new IOException($"can't open {path} (Windows error {Marshal.GetLastWin32Error()}{(Marshal.GetLastWin32Error() == 5 ? ": another program is using the dongle, e.g. HWiNFO or a Corsair service" : "")})");
+                return new Pipe { H = h, S = new FileStream(h, FileAccess.ReadWrite, 1, true), Path = path };
+            }
+
+            public static DirectTransport Open(string path)
+            {
+                var t = new DirectTransport();
+                try { t._dev = OpenPath(path); } catch (IOException) { }   // some driver versions want the device open too
+                Exception last = null;
+                foreach (var (o, i) in new[] { ("\\PIPE01", "\\PIPE00"), ("\\PIPE00", "\\PIPE01") })
+                {
+                    Pipe po = null, pi = null;
+                    try
+                    {
+                        po = OpenPath(path + o);
+                        pi = OpenPath(path + i);
+                        // probe: ask the dongle for its version; the right OUT pipe takes the write
+                        var probe = new byte[] { (byte)(Enc(0) & 0xFC), Enc(0), Enc(0), 0 };
+                        var w = po.S.WriteAsync(probe, 0, probe.Length);
+                        if (!w.Wait(1000)) { CancelIoEx(po.H, IntPtr.Zero); throw new TimeoutException("write timed out"); }
+                        w.GetAwaiter().GetResult();
+                        // swallow the version reply so it doesn't get mistaken for the next answer
+                        var junk = new byte[64]; var rd = pi.S.ReadAsync(junk, 0, junk.Length);
+                        if (!rd.Wait(500)) { CancelIoEx(pi.H, IntPtr.Zero); try { rd.Wait(200); } catch { } }
+                        t._out = po; t._in = pi; t.Name = $"device interface {path} (out {o.TrimStart('\\')}, in {i.TrimStart('\\')})";
+                        Log.Info($"Corsair Link PSU: writing to {o.TrimStart('\\')} works");
+                        return t;
+                    }
+                    catch (Exception e)
+                    {
+                        last = e is AggregateException ae ? ae.InnerException : e;
+                        Log.Info($"Corsair Link PSU: out {o.TrimStart('\\')} / in {i.TrimStart('\\')}: {last.Message}");
+                        po?.Dispose(); pi?.Dispose();
+                    }
+                }
+                t._dev?.Dispose();
+                throw new IOException("the dongle's driver accepted neither pipe: " + last?.Message);
             }
 
             public void Write(byte[] d)
             {
-                var t = _s.WriteAsync(d, 0, d.Length);
-                if (!t.Wait(1000)) { CancelIoEx(_h, IntPtr.Zero); throw new TimeoutException("the dongle didn't take the request"); }
+                var t = _out.S.WriteAsync(d, 0, d.Length);
+                if (!t.Wait(1000)) { CancelIoEx(_out.H, IntPtr.Zero); throw new TimeoutException("the dongle didn't take the request"); }
             }
 
             public byte[] Read(int count, int timeoutMs)
             {
                 var buf = new byte[count]; int got = 0; var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+                while (got < count && _spill.Count > 0) buf[got++] = _spill.Dequeue();
                 while (got < count)
                 {
-                    var t = _s.ReadAsync(buf, got, count - got);
+                    // bulk reads return whole packets: read into a packet-sized buffer and keep what's needed
+                    var tmp = new byte[64];
+                    var t = _in.S.ReadAsync(tmp, 0, tmp.Length);
                     int left = (int)Math.Max(1, (until - DateTime.UtcNow).TotalMilliseconds);
-                    if (!t.Wait(left)) { CancelIoEx(_h, IntPtr.Zero); try { t.Wait(200); } catch { } throw new TimeoutException($"dongle answered {got} of {count} bytes"); }
-                    if (t.Result == 0) throw new IOException("the dongle closed the connection");
-                    got += t.Result;
+                    if (!t.Wait(left)) { CancelIoEx(_in.H, IntPtr.Zero); try { t.Wait(200); } catch { } throw new TimeoutException($"dongle answered {got} of {count} bytes"); }
+                    int n = t.Result;
+                    for (int k = 0; k < n; k++)
+                    {
+                        if (got == 0 && tmp[k] == 0) continue;              // skip an end marker left from the last reply
+                        if (got < count) buf[got++] = tmp[k]; else _spill.Enqueue(tmp[k]);
+                    }
                 }
                 return buf;
             }
 
-            public void Flush() { }
-            public void Dispose() { try { _s?.Dispose(); } catch { } try { _h?.Dispose(); } catch { } }
+            readonly Queue<byte> _spill = new Queue<byte>();
+            public void Flush() { _spill.Clear(); }
+            public void Dispose() { _out?.Dispose(); _in?.Dispose(); _dev?.Dispose(); }
         }
 
         /// <summary>Silicon Labs SiUSBXpress, used by the Corsair Link dongle's own driver. Needs SiUSBXp.dll (64-bit).</summary>
