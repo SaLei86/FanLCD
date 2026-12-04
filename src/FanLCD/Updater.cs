@@ -106,6 +106,15 @@ namespace FanLCD
             catch (WebException e) when (e.Status == WebExceptionStatus.ProtocolError) { return false; }
         }
 
+        /// <summary>Download links of a release's files, built from the tag the same way CI names them.</summary>
+        public static void FillAssetLinks(Release r)
+        {
+            string v = r.Tag.TrimStart('v', 'V'), b = $"{AppInfo.Website}/releases/download/{r.Tag}/";
+            r.SetupName = $"FanLCD-Setup-{v}.exe";
+            r.SetupUrl = b + r.SetupName;
+            r.SumsUrl = b + "SHA256SUMS.txt";
+        }
+
         /// <summary>Asks GitHub for the latest release. Returns it (newer or not); throws on network errors.</summary>
         public static Release Fetch()
         {
@@ -268,7 +277,7 @@ namespace FanLCD
         /// enable "Update now" as soon as it's there.</summary>
         void WaitForSetup()
         {
-            int tries = 0; bool busy = false;
+            int tries = 0; bool busy = false, logged = false;
             _status.Text = "The setup file is still being built (it's added a few minutes after publishing). Update now turns on by itself when it's ready.";
             _wait = new Timer { Interval = 5000 };
             _wait.Tick += async (s, e) =>
@@ -277,19 +286,23 @@ namespace FanLCD
                 busy = true; tries++;
                 try
                 {
-                    var fresh = await Task.Run(() => Updater.AssetsReady(_r) ? Updater.Fetch() : null);
+                    bool ready = await Task.Run(() => Updater.AssetsReady(_r));
                     if (IsDisposed) return;
-                    if (fresh != null && fresh.Version >= _r.Version && fresh.SetupUrl != null && fresh.SumsUrl != null)
+                    if (ready)
                     {
+                        // Use the plain download links straight away. Asking the API again can return a cached answer
+                        // without the files for a minute or so (and costs API quota).
                         _wait.Stop();
-                        _r = fresh;
+                        Updater.FillAssetLinks(_r);
+                        Log.Info($"Update {_r.Tag}: setup is now attached");
                         _update.Enabled = true;
+                        _update.Invalidate();
                         _status.Text = "The setup is ready.";
                         _update.Focus();
                     }
                     else if (tries >= 180) { _wait.Stop(); _status.Text = "The setup still isn't on the release after 15 minutes. Try Check for updates later."; }
                 }
-                catch { /* network hiccup: try again next tick */ }
+                catch (Exception ex) { if (!logged) { logged = true; Log.Info("Waiting for the update setup: " + Updater.Describe(ex)); } } // try again next tick
                 finally { busy = false; }
             };
             _wait.Start();

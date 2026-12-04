@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6 (2026-12-04)
+
+* Update window: **Update now** really turns on when the setup arrives. It used to ask GitHub's API again, which can answer from a cache without the files for a while; now it uses the download links directly.
+
 ## 1.2.5 (2026-12-04)
 
 * **Clearer sensor lists:** shortcuts say what they are and where they read from right now, e.g. `cpu.power (Auto: CPU power W → Built-in: AMD Ryzen 9 7950X3D / Package = 71.4)`; built-in sensors are labelled *Built-in* with their live value, like the HWiNFO ones. The list is wider so the text fits.
