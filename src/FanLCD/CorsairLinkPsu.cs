@@ -59,13 +59,19 @@ namespace FanLCD
                 else if (SiUsbTransport.Available(out string dll)) io = SiUsbTransport.Open(dll);
                 else
                 {
-                    // No COM port and no SiUSBXp.dll: talk to the driver's device interface directly.
-                    var path = d.Interfaces.FirstOrDefault(i => !i.StartsWith("("));
-                    if (path != null) io = DirectTransport.Open(path);
+                    // No COM port and no SiUSBXp.dll: talk to the driver's device interface directly. The registry's
+                    // "active" flag isn't always readable, so just try the paths, SiUSBXpress's own interface first.
+                    var paths = d.Interfaces.Select(i => i.StartsWith("(inactive) ") ? i.Substring(11) : i)
+                                 .OrderByDescending(i => i.IndexOf("{3c5e1462-5695-4e18-876b-f3f3d08aaf18}", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                    foreach (var path in paths)
+                    {
+                        try { io = DirectTransport.Open(path); break; }
+                        catch (Exception e) { Log.Info("Corsair Link PSU: " + e.Message); }
+                    }
                 }
                 if (io == null)
                 {
-                    Log.Info($"Corsair Link PSU: dongle found (driver {d.Driver ?? "none"}{(d.Present ? "" : ", not connected")}) but no way to talk to it: no COM port, no SiUSBXp.dll, no active device interface");
+                    Log.Info($"Corsair Link PSU: dongle found (driver {d.Driver ?? "none"}{(d.Present ? "" : ", not connected")}) but no way to talk to it: no COM port, no SiUSBXp.dll, and its device interfaces didn't open");
                     return null;
                 }
                 Log.Info($"Corsair Link PSU: opening the dongle via {io.Name}");

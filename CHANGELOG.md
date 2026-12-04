@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 (2026-12-04)
+
+* Corsair AXi PSUs (test): tries each of the dongle driver's connection paths instead of trusting the registry's "active" flag, which isn't always readable; logs why a path didn't open.
+
 ## 1.3.1 (2026-12-04)
 
 * Corsair AXi PSUs (test): also works with Corsair's own dongle driver (SiUSBXpress) when there's no COM port and no `SiUSBXp.dll`, by opening the driver directly. The dongle is now recognised as connected correctly.
