@@ -304,6 +304,13 @@ With HWiNFO, FanLCD can show every sensor HWiNFO reads. HWiNFO has to share them
 
 <p align="center"><img src="docs/images/extra-lines.png" alt="Gauge with 0 to 3 extra lines"></p>
 
+**Second ring:** a thinner ring inside the main one for another reading, e.g. a fan or pump RPM next to a temperature
+(Content → *Second ring*: sensor, range and colour). Use the same sensor as an extra line to show its number too.
+FanLCD sees fans that HWiNFO or the built-in library can read (motherboard headers, GPU fan). The RPM of Lian Li wireless
+fans is only visible inside FanControl.
+
+<p align="center"><img src="docs/images/second-ring.png" alt="Gauge with a second, inner ring for fan RPM"></p>
+
 **Sensor names (aliases)**, working with HWiNFO and with the built-in library:
 
 | Alias | Reading |

@@ -63,6 +63,9 @@ One section per screen.
 | --- | --- |
 | `title_size`, `value_size`, `unit_size`, `numbers_size` | 50–200 |
 | `line_size` | 50–150 (extra lines) |
+| `ring2_sensor` | Second, thinner ring inside the main one (empty = none), e.g. a fan RPM |
+| `ring2_min`, `ring2_max` | Range of the second ring |
+| `ring2_color` | `#RRGGBB` colour of the second ring |
 | `lines_bold` | `true` / `false`: values of the extra lines in bold |
 | `title_bold`, `unit_bold` | `true` / `false`: main title / unit in bold |
 | `label2_bold` … `label4_bold`, `unit2_bold` … `unit4_bold` | `true` / `false`: an extra line's title / unit in bold |

@@ -300,6 +300,23 @@ namespace FanLCD
                     }
                     if (s.Ticks) Scale(g, s, rect);
 
+                    // Optional second, thinner ring inside the main one (e.g. fan RPM next to a temperature).
+                    float ring2Room = 0;
+                    if (!string.IsNullOrEmpty(s.Ring2Sensor))
+                    {
+                        float t2 = Math.Max(6, thickness * 0.38f);
+                        float inset = thickness / 2 + (s.Ticks ? 26 : 10) + t2 / 2;
+                        var r2 = RectangleF.Inflate(rect, -inset, -inset);
+                        float? rv = extra != null && extra.Length > 3 ? extra[3] : null;
+                        double f2 = rv.HasValue ? Math.Max(0, Math.Min(1, (rv.Value - s.Ring2Min) / Math.Max(1e-6, s.Ring2Max - s.Ring2Min))) : 0;
+                        using (var trk = new Pen(Color.FromArgb(90, s.Track), t2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            g.DrawArc(trk, r2, 135, 270);
+                        if (f2 > 0.002)
+                            using (var pen = new Pen(s.Ring2Color, t2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                g.DrawArc(pen, r2, 135, (float)(270 * f2));
+                        ring2Room = t2 + (s.Ticks ? 4 : 10);
+                    }
+
                     // Extra lines (2nd..4th reading). Layout adapts to how many there are.
                     var lines = new List<ExtraLine>();
                     void Add(string sensor, string label, float? val, int dec, string u, bool lb, bool ub, int shift)
@@ -333,13 +350,13 @@ namespace FanLCD
                     for (int k = 0; k < ys.Length; k++) ys[k] += s.LinesShift + lines[k].Shift;
                     mainSize *= Pct(s.ValueSize);
 
-                    float rMid = rect.Width / 2, rIn = rMid - thickness / 2 - (s.Ticks ? 22 : 8);
+                    float rMid = rect.Width / 2, rIn = rMid - thickness / 2 - (s.Ticks ? 22 : 8) - ring2Room;
                     // Widest text that fits at height y without touching the ring, its ends, or the min/max numbers.
                     float MaxWidth(float y)
                     {
                         float dy = Math.Abs(y - H / 2f);
                         if (y > H / 2f && dy > rIn * 0.68f)
-                            return 2 * (rMid * 0.707f - thickness / 2 - 10);
+                            return 2 * (rMid * 0.707f - thickness / 2 - 10 - ring2Room * 0.8f);
                         return 2 * (float)Math.Sqrt(Math.Max(0, rIn * rIn - dy * dy)) - 16;
                     }
 
