@@ -324,8 +324,10 @@ Use the same sensor as an extra line to show its number too. FanLCD sees fans th
 | `psu.power`, `psu.in`, `psu.eff` | PSU output / input power and efficiency, for a PSU that reports to the PC: through HWiNFO, or the built-in library for Corsair HXi / RMi and (test) Corsair AX760i / AX860i / AX1200i / AX1500i via the Corsair Link dongle. |
 
 **Corsair PSUs (built-in):** tick *PSU* under App settings → Sensors. HXi / RMi models are read by LibreHardwareMonitor.
-The older AXi models connect through the Corsair Link USB dongle; FanLCD reads those itself (test feature) when Windows
-exposes the dongle as a COM port or `SiUSBXp.dll` (Silicon Labs SiUSBXpress) is installed. *System check* shows which
+The older AXi models connect through the Corsair Link USB dongle; FanLCD reads those itself (test feature) when the dongle
+uses the **WinUSB** driver (install it for *USB ID 1B1C 1C00* with [Zadig](https://zadig.akeo.ie): Options → List All Devices,
+pick the Corsair dongle, WinUSB, Replace Driver), shows up as a COM port, or `SiUSBXp.dll` is installed. With WinUSB, HWiNFO and
+iCUE no longer see the PSU; Device Manager → the dongle → Driver → Roll Back Driver undoes it. *System check* shows which
 Corsair PSU was found and how it's connected. Only one program can talk to a PSU at a time, so switch its reading off
 in HWiNFO and close iCUE first. The dongle's protocol is documented by the [cpsumon](https://github.com/ka87/cpsumon) project.
 

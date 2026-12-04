@@ -55,7 +55,16 @@ namespace FanLCD
             try
             {
                 ITransport io = null;
-                if (d.ComPort != null) io = new SerialTransport(d.ComPort);
+                if (string.Equals(d.Driver, "WINUSB", StringComparison.OrdinalIgnoreCase))
+                {
+                    // WinUSB in place of Corsair's driver (e.g. installed with Zadig): speak the dongle's CP210x protocol directly.
+                    foreach (var path in d.Interfaces.Select(i => i.StartsWith("(inactive) ") ? i.Substring(11) : i))
+                    {
+                        try { io = WinUsbTransport.Open(path); break; }
+                        catch (Exception e) { Log.Info("Corsair Link PSU: WinUSB " + e.Message); }
+                    }
+                }
+                else if (d.ComPort != null) io = new SerialTransport(d.ComPort);
                 else if (SiUsbTransport.Available(out string dll)) io = SiUsbTransport.Open(dll);
                 else
                 {
@@ -258,6 +267,111 @@ namespace FanLCD
             }
             public void Flush() { _p.DiscardInBuffer(); _p.DiscardOutBuffer(); }
             public void Dispose() { try { _p.Close(); } catch { } }
+        }
+
+        /// <summary>
+        /// The dongle with Windows' own WinUSB driver. The dongle is a Silicon Labs CP210x-style USB-serial bridge
+        /// (Linux drives it with its cp210x driver), so: enable the interface, set DTR/RTS, then bulk in/out.
+        /// </summary>
+        sealed class WinUsbTransport : ITransport
+        {
+            [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_Initialize(Microsoft.Win32.SafeHandles.SafeFileHandle dev, out IntPtr h);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_Free(IntPtr h);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_QueryInterfaceSettings(IntPtr h, byte alt, out UsbInterfaceDescriptor d);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_QueryPipe(IntPtr h, byte alt, byte index, out PipeInfo p);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_SetPipePolicy(IntPtr h, byte pipe, uint policy, uint len, ref uint value);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_ControlTransfer(IntPtr h, SetupPacket s, byte[] buf, uint len, out uint got, IntPtr ov);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_WritePipe(IntPtr h, byte pipe, byte[] buf, uint len, out uint put, IntPtr ov);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_ReadPipe(IntPtr h, byte pipe, byte[] buf, uint len, out uint got, IntPtr ov);
+            [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_FlushPipe(IntPtr h, byte pipe);
+
+            [StructLayout(LayoutKind.Sequential, Pack = 1)]
+            struct UsbInterfaceDescriptor { public byte bLength, bDescriptorType, bInterfaceNumber, bAlternateSetting, bNumEndpoints, bInterfaceClass, bInterfaceSubClass, bInterfaceProtocol, iInterface; }
+            [StructLayout(LayoutKind.Sequential)]
+            struct PipeInfo { public int PipeType; public byte PipeId; public ushort MaximumPacketSize; public byte Interval; }
+            [StructLayout(LayoutKind.Sequential, Pack = 1)]
+            struct SetupPacket { public byte RequestType, Request; public ushort Value, Index, Length; }
+
+            Microsoft.Win32.SafeHandles.SafeFileHandle _dev;
+            IntPtr _h;
+            byte _in, _out, _iface;
+            readonly Queue<byte> _spill = new Queue<byte>();
+            public string Name { get; private set; }
+
+            public static WinUsbTransport Open(string path)
+            {
+                const uint GENERIC_RW = 0xC0000000, SHARE_RW = 3, OPEN_EXISTING = 3, FILE_FLAG_OVERLAPPED = 0x40000000;
+                var t = new WinUsbTransport();
+                t._dev = CreateFile(path, GENERIC_RW, SHARE_RW, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
+                if (t._dev.IsInvalid) throw new IOException($"can't open {path} (Windows error {Marshal.GetLastWin32Error()})");
+                if (!WinUsb_Initialize(t._dev, out t._h)) { int e = Marshal.GetLastWin32Error(); t._dev.Dispose(); throw new IOException($"{path} isn't a WinUSB interface (error {e})"); }
+                try
+                {
+                    if (!WinUsb_QueryInterfaceSettings(t._h, 0, out var id)) throw new IOException("can't read the USB interface");
+                    t._iface = id.bInterfaceNumber;
+                    for (byte i = 0; i < id.bNumEndpoints; i++)
+                        if (WinUsb_QueryPipe(t._h, 0, i, out var p) && p.PipeType == 2)   // bulk
+                        {
+                            if ((p.PipeId & 0x80) != 0) t._in = p.PipeId; else t._out = p.PipeId;
+                        }
+                    if (t._in == 0 || t._out == 0) throw new IOException("the dongle has no bulk in/out endpoints");
+                    uint ms = 200;
+                    WinUsb_SetPipePolicy(t._h, t._in, 0x03 /* PIPE_TRANSFER_TIMEOUT */, 4, ref ms);
+                    uint wms = 1000;
+                    WinUsb_SetPipePolicy(t._h, t._out, 0x03, 4, ref wms);
+                    // CP210x: IFC_ENABLE, then DTR + RTS on (as the serial driver does when a port is opened)
+                    t.Vendor(0x00, 0x0001);
+                    t.Vendor(0x07, 0x0303);
+                    t.Name = $"WinUSB {path} (in 0x{t._in:X2}, out 0x{t._out:X2})";
+                    return t;
+                }
+                catch { t.Dispose(); throw; }
+            }
+
+            void Vendor(byte request, ushort value)
+            {
+                var sp = new SetupPacket { RequestType = 0x41, Request = request, Value = value, Index = _iface, Length = 0 };
+                if (!WinUsb_ControlTransfer(_h, sp, null, 0, out _, IntPtr.Zero))
+                    throw new IOException($"control request 0x{request:X2} failed (error {Marshal.GetLastWin32Error()})");
+            }
+
+            public void Write(byte[] d)
+            {
+                if (!WinUsb_WritePipe(_h, _out, d, (uint)d.Length, out uint put, IntPtr.Zero) || put != d.Length)
+                    throw new IOException($"write to the dongle failed (error {Marshal.GetLastWin32Error()})");
+            }
+
+            public byte[] Read(int count, int timeoutMs)
+            {
+                var buf = new byte[count]; int got = 0; var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+                while (got < count && _spill.Count > 0) buf[got++] = _spill.Dequeue();
+                var tmp = new byte[64];
+                while (got < count)
+                {
+                    if (!WinUsb_ReadPipe(_h, _in, tmp, (uint)tmp.Length, out uint n, IntPtr.Zero))
+                    {
+                        int e = Marshal.GetLastWin32Error();
+                        if (e != 121 /* semaphore timeout */) throw new IOException($"read from the dongle failed (error {e})");
+                        if (DateTime.UtcNow > until) throw new TimeoutException($"dongle answered {got} of {count} bytes");
+                        continue;
+                    }
+                    for (int k = 0; k < n; k++)
+                    {
+                        if (got == 0 && tmp[k] == 0) continue;              // end marker left from the last reply
+                        if (got < count) buf[got++] = tmp[k]; else _spill.Enqueue(tmp[k]);
+                    }
+                }
+                return buf;
+            }
+
+            public void Flush() { _spill.Clear(); try { WinUsb_FlushPipe(_h, _in); } catch { } }
+            public void Dispose()
+            {
+                if (_h != IntPtr.Zero) { try { Vendor(0x00, 0x0000); } catch { } WinUsb_Free(_h); _h = IntPtr.Zero; }
+                _dev?.Dispose();
+            }
         }
 
         /// <summary>The dongle's driver opened directly by its device interface path (what SiUSBXp.dll does underneath).

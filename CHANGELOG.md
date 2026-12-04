@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.5 (2026-12-04)
+
+* Corsair AXi PSUs (test): works with the **WinUSB** driver on the Corsair Link dongle (install it with Zadig). FanLCD then talks to the dongle with Windows' own USB support, no Corsair or Silicon Labs software needed. Note: with WinUSB, HWiNFO and iCUE can't read the PSU any more; roll the driver back in Device Manager to undo.
+
 ## 1.3.4 (2026-12-04)
 
 * Corsair AXi PSUs (test): fixed FanLCD blocking its own access to the dongle (it held the device open while opening its send and receive pipes).
