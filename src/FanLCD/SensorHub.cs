@@ -31,7 +31,7 @@ namespace FanLCD
         {
             "cpu.temp", "cpu.ccd1", "cpu.ccd2", "cpu.load", "cpu.power", "cpu.clock",
             "gpu.temp", "gpu.hotspot", "gpu.memtemp", "gpu.load", "gpu.power", "gpu.clock", "gpu.fan", "gpu.vram",
-            "ram.load", "ram.used", "mb.vrm", "psu.power", "psu.in"
+            "ram.load", "ram.used", "mb.vrm", "psu.power", "psu.in", "psu.eff"
         };
 
         /// <summary>What each shortcut means, for the sensor pickers.</summary>
@@ -42,7 +42,7 @@ namespace FanLCD
             ["gpu.temp"] = "GPU temperature", ["gpu.hotspot"] = "GPU hotspot temperature", ["gpu.memtemp"] = "GPU memory temperature",
             ["gpu.load"] = "GPU load %", ["gpu.power"] = "GPU power W", ["gpu.clock"] = "GPU clock MHz", ["gpu.fan"] = "GPU fan RPM",
             ["gpu.vram"] = "GPU memory used", ["ram.load"] = "RAM load %", ["ram.used"] = "RAM used",
-            ["mb.vrm"] = "motherboard VRM temperature", ["psu.power"] = "PSU power out W", ["psu.in"] = "PSU power in W",
+            ["mb.vrm"] = "motherboard VRM temperature", ["psu.power"] = "PSU power out W", ["psu.in"] = "PSU power in W", ["psu.eff"] = "PSU efficiency %",
         };
 
         /// <summary>What the built-in library found, per group, e.g. "CPU: AMD Ryzen 9 7950X3D · PSU: none found".</summary>
@@ -61,7 +61,12 @@ namespace FanLCD
                 if (_computer.IsGpuEnabled) parts.Add("GPU: " + Names(HardwareType.GpuAmd, HardwareType.GpuNvidia, HardwareType.GpuIntel));
                 if (_computer.IsMotherboardEnabled) parts.Add("Motherboard: " + Names(HardwareType.Motherboard));
                 if (_computer.IsStorageEnabled) parts.Add("Drives: " + _computer.Hardware.Count(h => h.HardwareType == HardwareType.Storage));
-                if (_computer.IsPsuEnabled) parts.Add("PSU: " + Names(HardwareType.Psu));
+                if (_computer.IsPsuEnabled)
+                {
+                    string psu = Names(HardwareType.Psu);
+                    if (_clink != null) psu = (psu == "none found" ? "" : psu + ", ") + (_clink.Model ?? "Corsair Link dongle") + (_clink.Status == "connected" ? "" : $" ({_clink.Status})");
+                    parts.Add("PSU: " + psu);
+                }
                 if (_computer.IsControllerEnabled) parts.Add("Controllers: " + Names(HardwareType.Cooler, HardwareType.EmbeddedController));
                 return string.Join("  ·  ", parts);
             }
@@ -70,6 +75,7 @@ namespace FanLCD
         public string HwInfoState => _hw == null ? "off" : _hw.State;
 
         readonly bool _preferLibrary;
+        readonly CorsairLinkPsu _clink;
 
         public SensorHub(AppSettings s)
         {
@@ -90,6 +96,7 @@ namespace FanLCD
                     IsControllerEnabled = s.LibControllers,
                 };
                 _computer.Open();
+                if (s.LibPsu) _clink = CorsairLinkPsu.TryOpen();   // Corsair AXi PSUs on the Corsair Link dongle
                 Log.Info("Built-in library groups: " + string.Join(", ", new[] {
                     s.LibCpu ? "CPU" : null, s.LibGpu ? "GPU" : null, s.LibMemory ? "memory" : null, s.Motherboard ? "motherboard" : null,
                     s.LibStorage ? "storage" : null, s.LibPsu ? "PSU" : null, s.LibControllers ? "controllers" : null }.Where(x => x != null)));
@@ -157,6 +164,7 @@ namespace FanLCD
         float? LibValue(string key)
         {
             if (_computer == null) return null;
+            if (ClinkKey(key) is string cid) return _clink?.Get(cid);
             if (!_resolved.TryGetValue(key, out var s) || s == null)
             {
                 s = Resolve(key);
@@ -229,6 +237,8 @@ namespace FanLCD
                                                 HwFind(any, 5, "PSU Power Out", "PSU Output Power", "Total Power Output")), 1);
                 case "psu.in": return (First(HwFind(psu, 5, "PSU Power In", "Power In", "Input Power", "Power Input"),
                                              HwFind(any, 5, "PSU Power In", "PSU Input Power")), 1);
+                case "psu.eff": return (First(HwFind(psu, 7, "PSU Efficiency", "Efficiency"), HwFind(psu, 8, "PSU Efficiency", "Efficiency"),
+                                              HwFind(any, 7, "PSU Efficiency"), HwFind(any, 8, "PSU Efficiency")), 1);
                 case "mb.vrm": return (HwFind(any, 1, "MOS", "VRM MOS", "VRM", "VR MOS", "CPU VRM"), 1);
                 default: return (-1, 1);
             }
@@ -343,6 +353,20 @@ namespace FanLCD
             }
         }
 
+        /// <summary>Corsair Link PSU reading for "/corsairlink/&lt;id&gt;" and the psu.* shortcuts, else null.</summary>
+        string ClinkKey(string key)
+        {
+            if (key.StartsWith("/corsairlink/", StringComparison.OrdinalIgnoreCase)) return key.Substring(13);
+            if (_clink == null) return null;
+            switch (key.ToLowerInvariant())
+            {
+                case "psu.in": return "power-in";
+                case "psu.power": return "power-out";
+                case "psu.eff": return "efficiency";
+                default: return null;
+            }
+        }
+
         /// <summary>All sensors as (identifier, readable label) for pickers. HWiNFO first.</summary>
         public List<(string id, string label)> ListAll()
         {
@@ -355,6 +379,9 @@ namespace FanLCD
                 foreach (var h in AllHardware())
                     foreach (var s in h.Sensors.OrderBy(x => x.SensorType).ThenBy(x => x.Index))
                         list.Add((s.Identifier.ToString(), $"Built-in / {h.Name} / {s.SensorType} / {s.Name} = {Fmt(s.Value)}"));
+                if (_clink != null)
+                    foreach (var c in CorsairLinkPsu.Sensors)
+                        list.Add(("/corsairlink/" + c.id, $"Built-in / {_clink.Model ?? "Corsair PSU (connecting…)"} / {c.label} = {Fmt(_clink.Get(c.id))} {c.unit}"));
                 return list;
             }
         }
@@ -375,6 +402,8 @@ namespace FanLCD
                 string Lib()
                 {
                     if (_computer == null || isHw) return null;
+                    if (ClinkKey(key) is string cid)
+                        return _clink == null ? null : $"Built-in: {_clink.Model ?? "Corsair PSU"} / {cid} = {Fmt(_clink.Get(cid))}" + (_clink.Status == "connected" ? "" : $" ({_clink.Status})");
                     var s = Resolve(key);
                     return s == null ? null : $"Built-in: {s.Hardware.Name} / {s.Name} = {Fmt(s.Value)}";
                 }
@@ -426,6 +455,7 @@ namespace FanLCD
 
         public void Dispose()
         {
+            try { _clink?.Dispose(); } catch { }
             try { _computer?.Close(); } catch { }
             try { _hw?.Dispose(); } catch { }
         }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-04)
+
+* **Corsair AXi PSUs without HWiNFO (test):** with *PSU* ticked under App settings → Sensors, FanLCD reads Corsair AX760i / AX860i / AX1200i / AX1500i through the Corsair Link USB dongle: power in / out, efficiency, input voltage and current, temperature and fan. They appear in the sensor list as *Built-in / Corsair AX… / …*, and `psu.in` / `psu.power` / `psu.eff` use them. Works when Windows shows the dongle as a COM port or `SiUSBXp.dll` is installed.
+* New shortcut `psu.eff` (PSU efficiency, also from HWiNFO).
+* **System check → Corsair PSU:** shows which Corsair PSU (any family: HXi, RMi, AXi) is connected, its driver and COM port, and whether FanLCD can read it. The same goes into the log at start.
+
 ## 1.2.7 (2026-12-04)
 
 * Update: right after a release is published, GitHub's download servers can answer "404 Not Found" for a minute or so. FanLCD now waits and tries again (every 5 s, up to 2 minutes) instead of failing.

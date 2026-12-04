@@ -388,7 +388,7 @@ namespace FanLCD
             _libFound = Note(_sensors?.LibraryFound() is string f0 ? "Found: " + f0 : "");
             Row(cSensors, "", _libFound);
             Row(cSensors, "", Note("Tick both sources to use both: each reading comes from whichever has it."));
-            Row(cSensors, "", Note("PSU: only Corsair HXi / RMi over USB. Other PSUs, including the Corsair AXi series, aren't supported by the built-in library: read those through HWiNFO. Only one program can read a PSU, so switch it off in HWiNFO, FanControl and iCUE first."));
+            Row(cSensors, "", Note("PSU: Corsair HXi / RMi over USB, and (test) AX760i / AX860i / AX1200i / AX1500i through the Corsair Link dongle. Only one program can read a PSU, so switch it off in HWiNFO, FanControl and iCUE first. System check shows how your PSU is connected."));
             Row(cSensors, "", Note("Controllers: fan hubs such as Corsair Commander or NZXT. Leave off if FanControl already controls them."));
             Row(cSensors, "", Note("Changes apply after Save && apply."));
             void SyncSensorBoxes()

@@ -132,6 +132,23 @@ namespace FanLCD
                 Action = recheckScreens,
             });
 
+            // Corsair PSU with a USB link: is it readable, and how is it connected?
+            var psus = CorsairPsuProbe.Scan().Where(f => f.Present).ToList();
+            if (psus.Count > 0)
+            {
+                var p = psus[0];
+                bool lib = p.LibraryReads;
+                list.Add(new Item
+                {
+                    Name = "Corsair PSU",
+                    Level = lib ? Level.Ok : Level.Info,
+                    Status = $"{p.Models} · driver {p.Driver ?? "none"}" + (p.ComPort != null ? " · " + p.ComPort : ""),
+                    Hint = lib ? "Readable by the built-in library (tick PSU under App settings → Sensors)."
+                         : p.Family == "AXi dongle" ? "FanLCD reads it when PSU is ticked under App settings → Sensors (test feature). It needs the dongle as a COM port or SiUSBXp.dll, and HWiNFO / iCUE must not read the PSU at the same time."
+                         : "Not supported yet; read it through HWiNFO for now.",
+                });
+            }
+
             // Lian Li software
             var ll = LianLiCheck.Detect();
             list.Add(new Item

@@ -206,6 +206,7 @@ namespace FanLCD
                 StopWorkers(); // they hold the old sensor hub
                 _sensors?.Dispose();
                 _sensors = new SensorHub(newSettings);
+                CorsairPsuProbe.LogAll();
                 if (_form != null && !_form.IsDisposed) _form.UseSensors(_sensors); // the open settings window lists the new sources
             }
             _settings = newSettings;

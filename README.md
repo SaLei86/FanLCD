@@ -321,7 +321,13 @@ Use the same sensor as an extra line to show its number too. FanLCD sees fans th
 | `gpu.load`, `gpu.power`, `gpu.clock`, `gpu.fan`, `gpu.vram` | GPU load, power, clock, fan speed, VRAM used (GB) |
 | `ram.load`, `ram.used` | Memory load (%), memory used (GB) |
 | `mb.vrm` | Motherboard VRM / MOS temperature |
-| `psu.power`, `psu.in` | PSU output / input power. **HWiNFO only, and only with a PSU that reports to the PC** (see the note above). |
+| `psu.power`, `psu.in`, `psu.eff` | PSU output / input power and efficiency, for a PSU that reports to the PC: through HWiNFO, or the built-in library for Corsair HXi / RMi and (test) Corsair AX760i / AX860i / AX1200i / AX1500i via the Corsair Link dongle. |
+
+**Corsair PSUs (built-in):** tick *PSU* under App settings → Sensors. HXi / RMi models are read by LibreHardwareMonitor.
+The older AXi models connect through the Corsair Link USB dongle; FanLCD reads those itself (test feature) when Windows
+exposes the dongle as a COM port or `SiUSBXp.dll` (Silicon Labs SiUSBXpress) is installed. *System check* shows which
+Corsair PSU was found and how it's connected. Only one program can talk to a PSU at a time, so switch its reading off
+in HWiNFO and close iCUE first. The dongle's protocol is documented by the [cpsumon](https://github.com/ka87/cpsumon) project.
 
 Anything else: pick an `hwinfo:…` entry from the list, or use Settings → **App settings** → **List all sensors…**, which writes every sensor with its
 exact name to `C:\ProgramData\FanLCD\sensors.txt`.
