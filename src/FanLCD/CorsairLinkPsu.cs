@@ -281,15 +281,16 @@ namespace FanLCD
             static Pipe OpenPath(string path)
             {
                 const uint GENERIC_RW = 0xC0000000, OPEN_EXISTING = 3, FILE_FLAG_OVERLAPPED = 0x40000000;
-                var h = CreateFile(path, GENERIC_RW, 0, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
-                if (h.IsInvalid) throw new IOException($"can't open {path} (Windows error {Marshal.GetLastWin32Error()}{(Marshal.GetLastWin32Error() == 5 ? ": another program is using the dongle, e.g. HWiNFO or a Corsair service" : "")})");
+                const uint SHARE_RW = 3;   // the two pipes are opened side by side
+                var h = CreateFile(path, GENERIC_RW, SHARE_RW, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
+                int err = Marshal.GetLastWin32Error();
+                if (h.IsInvalid) throw new IOException($"can't open {path} (Windows error {err}{(err == 5 ? ": another program is using the dongle, e.g. HWiNFO or a Corsair service" : "")})");
                 return new Pipe { H = h, S = new FileStream(h, FileAccess.ReadWrite, 1, true), Path = path };
             }
 
             public static DirectTransport Open(string path)
             {
                 var t = new DirectTransport();
-                try { t._dev = OpenPath(path); } catch (IOException) { }   // some driver versions want the device open too
                 Exception last = null;
                 foreach (var (o, i) in new[] { ("\\PIPE01", "\\PIPE00"), ("\\PIPE00", "\\PIPE01") })
                 {
@@ -317,7 +318,6 @@ namespace FanLCD
                         po?.Dispose(); pi?.Dispose();
                     }
                 }
-                t._dev?.Dispose();
                 throw new IOException("the dongle's driver accepted neither pipe: " + last?.Message);
             }
 

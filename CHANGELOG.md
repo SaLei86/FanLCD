@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4 (2026-12-04)
+
+* Corsair AXi PSUs (test): fixed FanLCD blocking its own access to the dongle (it held the device open while opening its send and receive pipes).
+
 ## 1.3.3 (2026-12-04)
 
 * Corsair AXi PSUs (test): talks to Corsair's dongle driver through its send and receive pipes (the driver doesn't accept reads and writes on the device itself: "Incorrect function"). When another program holds the dongle, the log says so.
